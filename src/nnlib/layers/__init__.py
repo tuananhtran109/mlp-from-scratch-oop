@@ -10,13 +10,17 @@ from nnlib.layers.activations import (
 from nnlib.layers.base import Layer
 from nnlib.layers.dense import Dense
 from nnlib.layers.dropout import Dropout
+from nnlib.layers.factory import LayerFactory
+from nnlib.layers.sequential import Sequential
 
 __all__ = [
     "Activation",
     "Dense",
     "Dropout",
     "Layer",
+    "LayerFactory",
     "ReLU",
+    "Sequential",
     "Sigmoid",
     "Softmax",
     "Tanh",
