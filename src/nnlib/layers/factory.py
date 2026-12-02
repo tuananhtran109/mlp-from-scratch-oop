@@ -84,6 +84,16 @@ class LayerFactory:
         return sorted(cls._registry.keys())
 
     @classmethod
+    def get_type_name(cls, layer_cls: type[Layer]) -> str:
+        """Tra cứu tên đăng ký trong Factory ứng với một lớp Layer cụ thể."""
+        for name, registered_cls in cls._registry.items():
+            if registered_cls is layer_cls:
+                return name
+        raise InvalidConfigError(
+            f"Lớp '{layer_cls.__name__}' chưa được đăng ký trong LayerFactory."
+        )
+
+    @classmethod
     def _resolve_initializer(
         cls,
         spec: object,
