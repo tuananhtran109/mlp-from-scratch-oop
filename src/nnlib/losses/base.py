@@ -5,7 +5,9 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import TypeVar
 
-from nnlib.exceptions import ShapeMismatchError, StateError
+import numpy as np
+
+from nnlib.exceptions import InvalidConfigError, ShapeMismatchError, StateError
 from nnlib.tensor import Tensor
 
 T = TypeVar("T")
@@ -27,7 +29,7 @@ class ILossFunction(ABC):
         # Rule R2
         if cache is None:
             raise StateError(
-                f"{self.__class__.__name__}: backward() phải được gọi sau " "forward()."
+                f"{self.__class__.__name__}: backward() phải được gọi sau forward()."
             )
         return cache
 
@@ -38,7 +40,7 @@ class ILossFunction(ABC):
         *,
         require_2d: bool = False,
     ) -> None:
-        """Kiểm tra khớp shape, số chiều và kích thước batch hợp lệ."""
+        """Kiểm tra khớp shape, số chiều, kích thước hợp lệ và kiểu số thực."""
         if require_2d:
             if y_pred.ndim != 2:
                 raise ShapeMismatchError(
@@ -48,8 +50,13 @@ class ILossFunction(ABC):
                 raise ShapeMismatchError(
                     f"Kích thước batch và số lớp phải > 0, nhận {y_pred.shape}."
                 )
-        elif y_pred.ndim == 0 or y_pred.shape[0] <= 0:
+        elif y_pred.ndim == 0 or any(dim <= 0 for dim in y_pred.shape):
             raise ShapeMismatchError(
-                f"Kỳ vọng y_pred tối thiểu 1 chiều với N > 0, nhận {y_pred.shape}."
+                "Kỳ vọng y_pred tối thiểu 1 chiều với mọi kích thước > 0, "
+                f"nhận {y_pred.shape}."
             )
         y_true.check_shape(y_pred.shape)
+        if not np.issubdtype(y_pred.dtype, np.floating):
+            raise InvalidConfigError(
+                f"y_pred phải có kiểu số thực, nhận được {y_pred.dtype}."
+            )

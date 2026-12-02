@@ -76,7 +76,12 @@ class CrossEntropyLoss(ILossFunction):
         return float(-np.sum(y_arr * np.log(p_clipped)) / batch_size)
 
     def backward(self) -> Tensor:
-        """Trả về dL/dp = -(y_true / p_clipped) / N cùng dtype y_pred."""
+        """Trả về gradient đại diện dL/dp = -(y_true / p_clipped) / N cùng dtype y_pred.
+
+        Lưu ý: Sử dụng p_clipped ở mẫu thay vì triệt tiêu gradient bằng 0 tại
+        vùng kẹp [eps, 1 - eps] để tránh tắc nghẽn học khi p chạm biên; khi dùng
+        GradientChecker cần truyền xác suất nằm hẳn trong (eps, 1 - eps).
+        """
         # Rule R2
         p_clipped, y_arr, out_dtype = self._require_cache(self._cache)
         batch_size = p_clipped.shape[0]
