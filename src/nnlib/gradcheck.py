@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import math
 import numbers
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 
 import numpy as np
 
-from nnlib.exceptions import InvalidConfigError
+from nnlib.exceptions import InvalidConfigError, ShapeMismatchError
 from nnlib.layers.base import Layer
 from nnlib.losses.base import ILossFunction
-from nnlib.tensor import Tensor
+from nnlib.tensor import Parameter, Tensor
 
 
 class GradientChecker:
@@ -55,8 +57,15 @@ class GradientChecker:
         numerical: np.ndarray,
     ) -> float:
         """Tính sai số tương đối cực đại |a - n| / max(|a| + |n|, 1e-12)."""
-        if analytical.size == 0 and numerical.size == 0:
+        if analytical.shape != numerical.shape:
+            raise ShapeMismatchError(
+                f"Gradient giải tích shape {analytical.shape} không khớp "
+                f"gradient số học shape {numerical.shape}."
+            )
+        if analytical.size == 0:
             return 0.0
+        if not (np.all(np.isfinite(analytical)) and np.all(np.isfinite(numerical))):
+            return float("inf")
         diff = np.abs(analytical - numerical)
         denom = np.maximum(np.abs(analytical) + np.abs(numerical), 1e-12)
         return float(np.max(diff / denom))
@@ -70,6 +79,49 @@ class GradientChecker:
                 f"nhận được {tensor.dtype}."
             )
 
+    def _require_float64_model(self, model: Layer, x: Tensor) -> list[Parameter]:
+        """Kiểm tra đầu vào x và mọi Parameter của model đều dùng float64."""
+        self._require_float64(x, "x")
+        params = model.parameters()
+        for param in params:
+            self._require_float64(param, f"tham số '{param.name}'")
+        return params
+
+    @staticmethod
+    @contextmanager
+    def _preserve_grads(params: list[Parameter]) -> Iterator[None]:
+        """Lưu, đặt về 0 trước khi kiểm tra và khôi phục lại param.grad."""
+        saved_grads = [param.grad.copy() for param in params]
+        for param in params:
+            param.zero_grad()
+        try:
+            yield
+        finally:
+            for param, saved in zip(params, saved_grads, strict=True):
+                np.copyto(param.grad, saved)
+
+    def _numerical_gradient(
+        self,
+        target: np.ndarray,
+        eval_loss: Callable[[], float],
+    ) -> np.ndarray:
+        """Tính gradient số học bằng sai phân trung tâm trên từng phần tử target."""
+        grad_num = np.zeros_like(target, dtype=np.float64)
+        eps = self._epsilon
+
+        for idx in np.ndindex(target.shape):
+            orig = float(target[idx])
+            try:
+                target[idx] = orig + eps
+                loss_pos = eval_loss()
+                target[idx] = orig - eps
+                loss_neg = eval_loss()
+            finally:
+                target[idx] = orig
+            grad_num[idx] = (loss_pos - loss_neg) / (2.0 * eps)
+
+        return grad_num
+
     def is_valid(self, errors: float | dict[str, float]) -> bool:
         """Kiểm tra toàn bộ sai số tương đối đều nhỏ hơn tolerance."""
         if isinstance(errors, dict):
@@ -82,24 +134,19 @@ class GradientChecker:
         y_pred: Tensor,
         y_true: Tensor,
     ) -> float:
-        """Kiểm tra gradient dL/dy_pred của một hàm mất mát."""
+        """Kiểm tra gradient dL/dy_pred của một hàm mất mát.
+
+        Lưu ý: Phép kiểm tra sẽ cập nhật lại cache nội bộ của ``loss_fn``.
+        """
         self._require_float64(y_pred, "y_pred")
         _ = loss_fn.forward(y_pred, y_true)
         grad_ana = loss_fn.backward().data.copy()
 
         y_work = y_pred.data.copy()
-        grad_num = np.zeros_like(y_work, dtype=np.float64)
-        eps = self._epsilon
-
-        for idx in np.ndindex(y_work.shape):
-            orig = float(y_work[idx])
-            y_work[idx] = orig + eps
-            loss_pos = loss_fn.forward(Tensor(y_work, dtype=np.float64), y_true)
-            y_work[idx] = orig - eps
-            loss_neg = loss_fn.forward(Tensor(y_work, dtype=np.float64), y_true)
-            y_work[idx] = orig
-            grad_num[idx] = (loss_pos - loss_neg) / (2.0 * eps)
-
+        grad_num = self._numerical_gradient(
+            y_work,
+            lambda: loss_fn.forward(Tensor(y_work, dtype=np.float64), y_true),
+        )
         return self.relative_error(grad_ana, grad_num)
 
     def check_input(
@@ -109,34 +156,27 @@ class GradientChecker:
         x: Tensor,
         y_true: Tensor,
     ) -> float:
-        """Kiểm tra gradient dL/dx truyền ngược qua một Layer hoặc mô hình."""
-        self._require_float64(x, "x")
-        for param in layer.parameters():
-            self._require_float64(param, f"tham số '{param.name}'")
-            param.zero_grad()
+        """Kiểm tra gradient dL/dx truyền ngược qua một Layer hoặc mô hình.
 
-        y_pred = layer.forward(x)
-        _ = loss_fn.forward(y_pred, y_true)
-        grad_loss = loss_fn.backward()
-        grad_x_ana = layer.backward(grad_loss).data.copy()
+        Lưu ý: Nên đặt lớp/mô hình ở chế độ ``eval()`` nếu có lớp ngẫu nhiên
+        như ``Dropout`` để phép sai phân trung tâm có tính tất định. Phương thức
+        bảo toàn ``param.grad`` nhưng có cập nhật cache ``forward()`` nội bộ.
+        """
+        params = self._require_float64_model(layer, x)
+        with self._preserve_grads(params):
+            y_pred = layer.forward(x)
+            self._require_float64(y_pred, "đầu ra layer.forward(x)")
+            _ = loss_fn.forward(y_pred, y_true)
+            grad_loss = loss_fn.backward()
+            grad_x_ana = layer.backward(grad_loss).data.copy()
 
         x_work = x.data.copy()
-        grad_x_num = np.zeros_like(x_work, dtype=np.float64)
-        eps = self._epsilon
-
-        for idx in np.ndindex(x_work.shape):
-            orig = float(x_work[idx])
-            x_work[idx] = orig + eps
-            loss_pos = loss_fn.forward(
+        grad_x_num = self._numerical_gradient(
+            x_work,
+            lambda: loss_fn.forward(
                 layer.forward(Tensor(x_work, dtype=np.float64)), y_true
-            )
-            x_work[idx] = orig - eps
-            loss_neg = loss_fn.forward(
-                layer.forward(Tensor(x_work, dtype=np.float64)), y_true
-            )
-            x_work[idx] = orig
-            grad_x_num[idx] = (loss_pos - loss_neg) / (2.0 * eps)
-
+            ),
+        )
         return self.relative_error(grad_x_ana, grad_x_num)
 
     def check_parameters(
@@ -149,38 +189,26 @@ class GradientChecker:
         """Kiểm tra gradient giải tích của mọi Parameter trong model.
 
         Lưu ý: Nên đặt mô hình ở chế độ ``eval()`` nếu có lớp ngẫu nhiên
-        như ``Dropout`` để phép sai phân trung tâm có tính tất định.
+        như ``Dropout`` để phép sai phân trung tâm có tính tất định. Phương thức
+        bảo toàn ``param.data`` và ``param.grad`` sau khi kiểm tra.
         """
-        self._require_float64(x, "x")
-        params = model.parameters()
-        for param in params:
-            self._require_float64(param, f"tham số '{param.name}'")
-            param.zero_grad()
+        params = self._require_float64_model(model, x)
+        with self._preserve_grads(params):
+            y_pred = model.forward(x)
+            self._require_float64(y_pred, "đầu ra model.forward(x)")
+            _ = loss_fn.forward(y_pred, y_true)
+            grad_loss = loss_fn.backward()
+            _ = model.backward(grad_loss)
+            analytical_grads = [param.grad.copy() for param in params]
 
-        y_pred = model.forward(x)
-        _ = loss_fn.forward(y_pred, y_true)
-        grad_loss = loss_fn.backward()
-        _ = model.backward(grad_loss)
-
-        analytical_grads = [param.grad.copy() for param in params]
         errors: dict[str, float] = {}
-        eps = self._epsilon
-
         for p_idx, (param, grad_ana) in enumerate(
             zip(params, analytical_grads, strict=True)
         ):
-            grad_num = np.zeros_like(param.data, dtype=np.float64)
-            for idx in np.ndindex(param.shape):
-                orig = float(param.data[idx])
-                try:
-                    param.data[idx] = orig + eps
-                    loss_pos = loss_fn.forward(model.forward(x), y_true)
-                    param.data[idx] = orig - eps
-                    loss_neg = loss_fn.forward(model.forward(x), y_true)
-                finally:
-                    param.data[idx] = orig
-                grad_num[idx] = (loss_pos - loss_neg) / (2.0 * eps)
-
+            grad_num = self._numerical_gradient(
+                param.data,
+                lambda: loss_fn.forward(model.forward(x), y_true),
+            )
             key = f"{p_idx}.{param.name}" if param.name else f"{p_idx}.param"
             errors[key] = self.relative_error(grad_ana, grad_num)
 
