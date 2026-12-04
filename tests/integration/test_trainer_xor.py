@@ -7,14 +7,12 @@ import numpy as np
 from digitapp.data.dataloader import DataLoader
 from digitapp.data.dataset import IDataset
 from nnlib.initializers import HeInitializer, XavierInitializer
-from nnlib.layers.activations import Sigmoid, Tanh
-from nnlib.layers.dense import Dense
+from nnlib.layers import Dense, Sequential, Sigmoid, Tanh
+from nnlib.losses import MSELoss
 from nnlib.optim.adam import Adam
 from nnlib.optim.sgd import SGD
 from nnlib.tensor import Tensor
 from nnlib.training import Trainer
-from tests.fakes.fake_loss import FakeMSELoss
-from tests.fakes.fake_sequential import FakeSequential
 
 
 class _XorDataset(IDataset):
@@ -36,9 +34,9 @@ class _XorDataset(IDataset):
         return self._x[idx], self._y[idx]
 
 
-def _build_xor_network() -> FakeSequential:
+def _build_xor_network() -> Sequential:
     """Dựng mạng 2 -> 8 -> 1 từ các lớp Dense, Tanh, Sigmoid thật của Người A."""
-    return FakeSequential(
+    return Sequential(
         [
             Dense(2, 8, weight_initializer=HeInitializer(seed=42)),
             Tanh(),
@@ -55,7 +53,7 @@ def test_trainer_learns_xor_with_adam_t15() -> None:
     model = _build_xor_network()
     trainer = Trainer(
         model=model,
-        loss_fn=FakeMSELoss(),
+        loss_fn=MSELoss(),
         optimizer=Adam(lr=0.05),
     )
 
@@ -88,7 +86,7 @@ def test_trainer_learns_xor_with_sgd_momentum_and_dataloader() -> None:
     model = _build_xor_network()
     trainer = Trainer(
         model=model,
-        loss_fn=FakeMSELoss(),
+        loss_fn=MSELoss(),
         optimizer=SGD(lr=0.3, momentum=0.9),
     )
 

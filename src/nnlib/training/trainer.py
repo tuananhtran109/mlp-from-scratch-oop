@@ -10,6 +10,7 @@ import numpy as np
 
 from nnlib.exceptions import InvalidConfigError, ShapeMismatchError
 from nnlib.layers.base import Layer
+from nnlib.losses.base import ILossFunction
 from nnlib.optim.base import IOptimizer
 from nnlib.tensor import Tensor
 from nnlib.training.callbacks import ICallback
@@ -21,7 +22,7 @@ class Trainer:
 
     Thuộc tính:
         _model (Layer): Mô hình mạng nơ-ron cần huấn luyện (Aggregation).
-        _loss (Any): Hàm mất mát cài đặt ``forward`` và ``backward`` (Strategy).
+        _loss (ILossFunction): Hàm mất mát thực thi ``ILossFunction`` (Strategy).
         _optimizer (IOptimizer): Thuật toán cập nhật trọng số (Strategy).
         _callbacks (list[ICallback]): Danh sách observer nhận sự kiện huấn luyện.
         _history (TrainingHistory): Lịch sử chỉ số theo epoch (Composition).
@@ -31,7 +32,7 @@ class Trainer:
     def __init__(
         self,
         model: Layer,
-        loss_fn: Any,
+        loss_fn: ILossFunction,
         optimizer: IOptimizer,
         callbacks: Sequence[ICallback] | None = None,
     ) -> None:
@@ -40,14 +41,10 @@ class Trainer:
             raise InvalidConfigError(
                 f"model phải là thực thể của Layer, nhận được: {model!r}."
             )
-        if (
-            isinstance(loss_fn, type)
-            or not callable(getattr(loss_fn, "forward", None))
-            or not callable(getattr(loss_fn, "backward", None))
-        ):
+        if not isinstance(loss_fn, ILossFunction):
             raise InvalidConfigError(
-                "loss_fn phải là đối tượng thực thi giao diện ILossFunction "
-                "(có phương thức forward và backward)."
+                "loss_fn phải thực thi giao diện ILossFunction, "
+                f"nhận được: {loss_fn!r}."
             )
         if not isinstance(optimizer, IOptimizer):
             raise InvalidConfigError(
@@ -55,7 +52,7 @@ class Trainer:
             )
 
         self._model: Layer = model
-        self._loss: Any = loss_fn
+        self._loss: ILossFunction = loss_fn
         self._optimizer: IOptimizer = optimizer
         self._history: TrainingHistory = TrainingHistory()
         self._callbacks: list[ICallback] = []
@@ -71,7 +68,7 @@ class Trainer:
         return self._model
 
     @property
-    def loss(self) -> Any:
+    def loss(self) -> ILossFunction:
         """Trả về hàm mất mát đang sử dụng."""
         return self._loss
 
