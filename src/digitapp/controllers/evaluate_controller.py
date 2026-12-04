@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+from digitapp.config.app_config import AppConfig
 from digitapp.controllers._common import (
+    load_app_config,
     resolve_idx_paths,
     resolve_loss,
     resolve_repo_target,
@@ -54,21 +57,49 @@ class EvaluateController:
 
     def evaluate(
         self,
-        model_path: str | Path,
-        data_dir: str | Path = "data/raw",
+        model_path: str | Path | None = None,
+        data_dir: str | Path | None = None,
         *,
-        batch_size: int = 128,
-        loss_name: str = "cross_entropy",
+        config: AppConfig | Mapping[str, Any] | str | Path | None = None,
+        batch_size: int | None = None,
+        loss_name: str | None = None,
         images_path: str | Path | None = None,
         labels_path: str | Path | None = None,
     ) -> dict[str, Any]:
         """UC6: Đánh giá mô hình đã lưu và trả về loss, accuracy, ma trận nhầm lẫn."""
         try:
-            validated_bs = validate_positive_int(batch_size, "batch_size")
-            target_path = resolve_repo_target(self._repository, model_path)
-            loss_fn = resolve_loss(loss_name)
+            need_cfg = config is not None or model_path is None
+            cfg = load_app_config(config) if need_cfg else None
+
+            resolved_model_path = (
+                model_path
+                if model_path is not None
+                else (cfg.model_path if cfg is not None else None)
+            )
+            if resolved_model_path is None:
+                raise InvalidConfigError("Thiếu đường dẫn mô hình để đánh giá.")
+
+            resolved_data_dir: str | Path = (
+                data_dir
+                if data_dir is not None
+                else (cfg.raw_dir if cfg is not None else "data/raw")
+            )
+            resolved_batch_size = (
+                batch_size
+                if batch_size is not None
+                else (cfg.batch_size if cfg is not None else 128)
+            )
+            resolved_loss_name = (
+                loss_name
+                if loss_name is not None
+                else (cfg.loss_name if cfg is not None else "cross_entropy")
+            )
+
+            validated_bs = validate_positive_int(resolved_batch_size, "batch_size")
+            target_path = resolve_repo_target(self._repository, resolved_model_path)
+            loss_fn = resolve_loss(resolved_loss_name)
             img_p, lbl_p = resolve_idx_paths(
-                data_dir,
+                resolved_data_dir,
                 split="test",
                 images_path=images_path,
                 labels_path=labels_path,

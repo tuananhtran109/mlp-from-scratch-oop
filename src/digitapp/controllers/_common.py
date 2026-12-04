@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
 from digitapp.common.paths import resource_path
+from digitapp.config.app_config import AppConfig
 from digitapp.exceptions import DataFormatError
 from nnlib.exceptions import InvalidConfigError
 from nnlib.io import NpzModelRepository
@@ -98,6 +101,25 @@ def resolve_idx_paths(
     if images_path is not None and labels_path is not None:
         return resource_path(images_path), resource_path(labels_path)
     return find_idx_pair(raw_dir, split=split)
+
+
+def load_app_config(
+    config: AppConfig | Mapping[str, Any] | str | Path | None,
+) -> AppConfig:
+    """Nạp và xác thực AppConfig từ đối tượng có sẵn, từ điển hoặc đường dẫn."""
+    if config is None or isinstance(config, (str, Path)):
+        app_cfg = AppConfig(config)
+        app_cfg.load()
+        return app_cfg
+    if isinstance(config, AppConfig):
+        _ = config.values
+        return config
+    if isinstance(config, Mapping):
+        return AppConfig.from_dict(config)
+    raise InvalidConfigError(
+        "config phải là AppConfig, dict, đường dẫn hoặc None, "
+        f"nhận được: {config!r}."
+    )
 
 
 def resolve_repo_target(repository: IModelRepository, path: str | Path) -> str:

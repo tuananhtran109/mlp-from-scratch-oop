@@ -10,6 +10,7 @@ from typing import Any
 
 from digitapp.config.app_config import AppConfig
 from digitapp.controllers._common import (
+    load_app_config,
     resolve_idx_paths,
     resolve_loss,
     resolve_repo_target,
@@ -106,25 +107,6 @@ class TrainController:
         return self._model_controller
 
     @staticmethod
-    def _load_app_config(
-        config: AppConfig | Mapping[str, Any] | str | Path | None,
-    ) -> AppConfig:
-        """Nạp và xác thực AppConfig từ đối tượng có sẵn, từ điển hoặc đường dẫn."""
-        if config is None or isinstance(config, (str, Path)):
-            app_cfg = AppConfig(config)
-            app_cfg.load()
-            return app_cfg
-        if isinstance(config, AppConfig):
-            _ = config.values
-            return config
-        if isinstance(config, Mapping):
-            return AppConfig.from_dict(config)
-        raise InvalidConfigError(
-            "config phải là AppConfig, dict, đường dẫn hoặc None, "
-            f"nhận được: {config!r}."
-        )
-
-    @staticmethod
     def _apply_overrides(
         base_values: Mapping[str, Any],
         overrides: Mapping[str, Any] | None,
@@ -217,7 +199,7 @@ class TrainController:
     ) -> dict[str, Any]:
         """UC5: Huấn luyện mô hình MLP theo cấu hình, đánh giá val và lưu kết quả."""
         try:
-            base_cfg = self._load_app_config(config)
+            base_cfg = load_app_config(config)
             cfg = self._apply_overrides(base_cfg.values, overrides)
 
             img_p, lbl_p = resolve_idx_paths(
