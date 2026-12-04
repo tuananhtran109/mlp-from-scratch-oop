@@ -1,0 +1,105 @@
+{
+  "format_version": 1,
+  "architecture": {
+    "type": "sequential",
+    "name": "E1",
+    "training": false,
+    "layers": [
+      {
+        "type": "dense",
+        "training": false,
+        "in_features": 784,
+        "out_features": 128,
+        "dtype": "float32",
+        "name": "Dense"
+      },
+      {
+        "type": "relu",
+        "training": false,
+        "name": "ReLU"
+      },
+      {
+        "type": "dropout",
+        "training": false,
+        "rate": 0.2,
+        "seed": 43,
+        "name": "Dropout"
+      },
+      {
+        "type": "dense",
+        "training": false,
+        "in_features": 128,
+        "out_features": 64,
+        "dtype": "float32",
+        "name": "Dense"
+      },
+      {
+        "type": "relu",
+        "training": false,
+        "name": "ReLU"
+      },
+      {
+        "type": "dropout",
+        "training": false,
+        "rate": 0.2,
+        "seed": 45,
+        "name": "Dropout"
+      },
+      {
+        "type": "dense",
+        "training": false,
+        "in_features": 64,
+        "out_features": 10,
+        "dtype": "float32",
+        "name": "Dense"
+      },
+      {
+        "type": "softmax",
+        "training": false,
+        "axis": -1,
+        "name": "Softmax"
+      }
+    ]
+  },
+  "parameters": {
+    "0.weights": {
+      "shape": [
+        784,
+        128
+      ],
+      "dtype": "float32"
+    },
+    "0.bias": {
+      "shape": [
+        128
+      ],
+      "dtype": "float32"
+    },
+    "3.weights": {
+      "shape": [
+        128,
+        64
+      ],
+      "dtype": "float32"
+    },
+    "3.bias": {
+      "shape": [
+        64
+      ],
+      "dtype": "float32"
+    },
+    "6.weights": {
+      "shape": [
+        64,
+        10
+      ],
+      "dtype": "float32"
+    },
+    "6.bias": {
+      "shape": [
+        10
+      ],
+      "dtype": "float32"
+    }
+  }
+}
