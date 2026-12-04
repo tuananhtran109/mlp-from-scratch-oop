@@ -50,6 +50,9 @@ def test_app_config_load_and_properties_t24() -> None:
     assert config.learning_rate == 0.001
     assert config.model_path == "models/mnist_mlp"
     assert config.confidence_threshold == 0.6
+    assert config.early_stopping_patience == 3
+    assert config.early_stopping_min_delta == 0.0
+    assert config.optimizer_config == {"name": "adam", "lr": 0.001}
     assert len(config.model_layers) == 7
 
     assert isinstance(config.data_config, dict)
@@ -187,3 +190,41 @@ def test_app_config_invalid_optimizer_lr(tmp_path: Path, invalid_lr: object) -> 
     config = AppConfig(cfg_file)
     with pytest.raises(InvalidConfigError):
         config.load()
+
+
+def test_app_config_from_dict_and_early_stopping_validation() -> None:
+    """AppConfig.from_dict và nhánh early_stopping xử lý đúng ca hợp lệ và biên lỗi."""
+    base_cfg = {
+        "data": {"raw_dir": "data/raw", "val_ratio": 0.1, "seed": 42},
+        "model": {"layers": [{"type": "dense"}]},
+        "training": {
+            "epochs": 10,
+            "batch_size": 32,
+            "loss": "cross_entropy",
+            "optimizer": {"name": "sgd", "lr": 0.1},
+        },
+        "app": {"model_path": "models/m", "confidence_threshold": 0.5},
+    }
+    cfg_no_es = AppConfig.from_dict(base_cfg)
+    assert cfg_no_es.early_stopping_patience is None
+    assert cfg_no_es.early_stopping_min_delta == 0.0
+
+    for bad_es in (
+        "invalid",
+        {},
+        {"patience": 0},
+        {"patience": -2},
+        {"patience": True},
+        {"patience": 3, "min_delta": -0.1},
+        {"patience": 3, "min_delta": True},
+        {"patience": 3, "min_delta": float("nan")},
+    ):
+        bad_cfg = {
+            **base_cfg,
+            "training": {**base_cfg["training"], "early_stopping": bad_es},
+        }
+        with pytest.raises(InvalidConfigError):
+            AppConfig.from_dict(bad_cfg)
+
+    with pytest.raises(InvalidConfigError):
+        AppConfig.from_dict("not_a_dict")  # type: ignore[arg-type]

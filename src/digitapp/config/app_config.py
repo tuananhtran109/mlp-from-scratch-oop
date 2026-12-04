@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import copy
 import json
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -139,6 +141,36 @@ class AppConfig:
                 f"nhận được: {lr!r}."
             )
 
+        early_stopping = training.get("early_stopping")
+        if early_stopping is not None:
+            if not isinstance(early_stopping, dict):
+                raise InvalidConfigError(
+                    "Trường 'training.early_stopping' phải là một dictionary, "
+                    f"nhận được: {early_stopping!r}."
+                )
+            patience = early_stopping.get("patience")
+            if (
+                isinstance(patience, bool)
+                or not isinstance(patience, (int, np.integer))
+                or int(patience) <= 0
+            ):
+                raise InvalidConfigError(
+                    "Trường 'training.early_stopping.patience' phải là số nguyên "
+                    f"dương, nhận được: {patience!r}."
+                )
+            if "min_delta" in early_stopping:
+                min_delta = early_stopping.get("min_delta")
+                if (
+                    isinstance(min_delta, bool)
+                    or not isinstance(min_delta, (int, float, np.number))
+                    or not np.isfinite(float(min_delta))
+                    or float(min_delta) < 0.0
+                ):
+                    raise InvalidConfigError(
+                        "Trường 'training.early_stopping.min_delta' phải là số thực "
+                        f"không âm hữu hạn, nhận được: {min_delta!r}."
+                    )
+
         # 3. Kiểm tra nhóm "app"
         app = self._values["app"]
         model_path = app.get("model_path")
@@ -250,6 +282,39 @@ class AppConfig:
     def confidence_threshold(self) -> float:
         """Trả về ngưỡng xác suất nhận diện tin cậy."""
         return float(self.app_config["confidence_threshold"])
+
+    @classmethod
+    def from_dict(cls, values: Mapping[str, Any]) -> AppConfig:
+        """Khởi tạo và kiểm tra AppConfig trực tiếp từ từ điển cấu hình."""
+        if not isinstance(values, Mapping):
+            raise InvalidConfigError(
+                f"Cấu hình phải là một dictionary, nhận được: {type(values).__name__}."
+            )
+        instance = cls()
+        instance._values = copy.deepcopy(dict(values))
+        instance.validate()
+        return instance
+
+    @property
+    def optimizer_config(self) -> dict[str, Any]:
+        """Trả về bản sao cấu hình thuật toán tối ưu hóa."""
+        return dict(self.training_config["optimizer"])
+
+    @property
+    def early_stopping_patience(self) -> int | None:
+        """Trả về số epoch patience của EarlyStopping hoặc None nếu tắt."""
+        es = self.training_config.get("early_stopping")
+        if es is None:
+            return None
+        return int(es["patience"])
+
+    @property
+    def early_stopping_min_delta(self) -> float:
+        """Trả về ngưỡng min_delta của EarlyStopping (mặc định 0.0)."""
+        es = self.training_config.get("early_stopping")
+        if es is None:
+            return 0.0
+        return float(es.get("min_delta", 0.0))
 
     @property
     def model_layers(self) -> list[dict[str, Any]]:
