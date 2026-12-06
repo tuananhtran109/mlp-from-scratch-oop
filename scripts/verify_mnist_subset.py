@@ -6,14 +6,11 @@ import argparse
 import logging
 import sys
 from pathlib import Path
-from typing import Any
 
-# Đảm bảo import được src/ và tests/ khi chạy trực tiếp từ thư mục gốc dự án
+# Đảm bảo import được src/ khi chạy trực tiếp từ thư mục gốc dự án
 _PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(_PROJECT_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT / "src"))
-if str(_PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(_PROJECT_ROOT))
 
 from digitapp.common.paths import resource_path  # noqa: E402
 from digitapp.data.dataloader import DataLoader  # noqa: E402
@@ -21,18 +18,16 @@ from digitapp.data.dataset import MnistDataset  # noqa: E402
 from digitapp.metrics import ConfusionMatrix, accuracy  # noqa: E402
 from nnlib.exceptions import InvalidConfigError  # noqa: E402
 from nnlib.initializers import HeInitializer, XavierInitializer  # noqa: E402
-from nnlib.layers.activations import ReLU, Softmax  # noqa: E402
-from nnlib.layers.base import Layer  # noqa: E402
-from nnlib.layers.dense import Dense  # noqa: E402
-from nnlib.layers.dropout import Dropout  # noqa: E402
+from nnlib.layers import Dense, Dropout, Layer, ReLU, Sequential, Softmax  # noqa: E402
+from nnlib.losses import CrossEntropyLoss  # noqa: E402
 from nnlib.optim.adam import Adam  # noqa: E402
 from nnlib.optim.sgd import SGD  # noqa: E402
 from nnlib.tensor import Tensor  # noqa: E402
 from nnlib.training import LoggingCallback, Trainer, TrainingHistory  # noqa: E402
 
 
-def _resolve_model(seed: int) -> Layer:
-    """Dựng MLP 784 -> 128 -> 64 -> 10 bằng Sequential thật hoặc FakeSequential."""
+def _resolve_model(seed: int) -> Sequential:
+    """Dựng MLP 784 -> 128 -> 64 -> 10 bằng Sequential và các lớp thật của Người A."""
     layers: list[Layer] = [
         Dense(784, 128, weight_initializer=HeInitializer(seed=seed)),
         ReLU(),
@@ -42,26 +37,7 @@ def _resolve_model(seed: int) -> Layer:
         Dense(64, 10, weight_initializer=XavierInitializer(seed=seed + 3)),
         Softmax(),
     ]
-    try:
-        from nnlib.layers import Sequential  # type: ignore[attr-defined]
-
-        return Sequential(layers)
-    except ImportError:
-        from tests.fakes.fake_sequential import FakeSequential
-
-        return FakeSequential(layers)
-
-
-def _resolve_cross_entropy_loss() -> Any:
-    """Dùng CrossEntropyLoss thật của Người A nếu có, ngược lại dùng Fake."""
-    try:
-        from nnlib.losses import CrossEntropyLoss  # type: ignore[attr-defined]
-
-        return CrossEntropyLoss()
-    except ImportError:
-        from tests.fakes.fake_loss import FakeCrossEntropyLoss
-
-        return FakeCrossEntropyLoss()
+    return Sequential(layers)
 
 
 def _find_idx_pair(raw_dir: Path) -> tuple[Path, Path]:
@@ -117,7 +93,7 @@ def run_mnist_experiment(
     )
 
     model = _resolve_model(seed=seed)
-    loss_fn = _resolve_cross_entropy_loss()
+    loss_fn = CrossEntropyLoss()
     if optimizer_name == "adam":
         optimizer = Adam(lr=lr)
     elif optimizer_name == "sgd":

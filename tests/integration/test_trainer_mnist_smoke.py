@@ -12,24 +12,11 @@ from digitapp.data.dataloader import DataLoader
 from digitapp.data.dataset import MnistDataset
 from digitapp.metrics import ConfusionMatrix, accuracy
 from nnlib.initializers import HeInitializer, XavierInitializer
-from nnlib.layers.activations import ReLU, Softmax
-from nnlib.layers.dense import Dense
-from nnlib.layers.dropout import Dropout
+from nnlib.layers import Dense, Dropout, ReLU, Sequential, Softmax
+from nnlib.losses import CrossEntropyLoss
 from nnlib.optim.adam import Adam
 from nnlib.tensor import Tensor
 from nnlib.training import LoggingCallback, Trainer
-from tests.fakes.fake_loss import FakeCrossEntropyLoss
-from tests.fakes.fake_sequential import FakeSequential
-
-
-def _build_loss_fn():
-    """Dùng CrossEntropyLoss thật của A nếu đã merge, ngược lại dùng Fake."""
-    try:
-        from nnlib.losses import CrossEntropyLoss  # type: ignore[import-not-found]
-
-        return CrossEntropyLoss()
-    except ImportError:
-        return FakeCrossEntropyLoss()
 
 
 def test_trainer_mnist_fixture_pipeline_decreases_loss_and_matches_metrics(
@@ -43,7 +30,7 @@ def test_trainer_mnist_fixture_pipeline_decreases_loss_and_matches_metrics(
     train_loader = DataLoader(dataset, batch_size=5, shuffle=True, seed=42)
     eval_loader = DataLoader(dataset, batch_size=5, shuffle=False)
 
-    model = FakeSequential(
+    model = Sequential(
         [
             Dense(784, 32, weight_initializer=HeInitializer(seed=10)),
             ReLU(),
@@ -56,7 +43,7 @@ def test_trainer_mnist_fixture_pipeline_decreases_loss_and_matches_metrics(
     logger = logging.getLogger("tests.integration.mnist_smoke")
     trainer = Trainer(
         model=model,
-        loss_fn=_build_loss_fn(),
+        loss_fn=CrossEntropyLoss(),
         optimizer=Adam(lr=0.01),
         callbacks=[LoggingCallback(logger=logger, level=logging.INFO)],
     )

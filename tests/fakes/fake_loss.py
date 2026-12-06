@@ -8,10 +8,11 @@ import numbers
 import numpy as np
 
 from nnlib.exceptions import InvalidConfigError, ShapeMismatchError, StateError
+from nnlib.losses.base import ILossFunction
 from nnlib.tensor import Tensor
 
 
-class FakeMSELoss:
+class FakeMSELoss(ILossFunction):
     """Hàm mất mát MSE giả lập khớp hợp đồng ILossFunction (dùng tạm trong test)."""
 
     def __init__(self) -> None:
@@ -44,7 +45,7 @@ class FakeMSELoss:
         return Tensor(grad.astype(out_dtype, copy=False))
 
 
-class FakeCrossEntropyLoss:
+class FakeCrossEntropyLoss(ILossFunction):
     """Hàm mất mát Cross-Entropy giả lập khớp đặc tả ILossFunction của Người A."""
 
     def __init__(self, eps: numbers.Real = 1e-12) -> None:

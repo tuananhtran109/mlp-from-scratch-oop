@@ -2,7 +2,7 @@
   "format_version": 1,
   "architecture": {
     "type": "sequential",
-    "name": "E1",
+    "name": "Sequential",
     "training": false,
     "layers": [
       {
@@ -22,7 +22,7 @@
         "type": "dropout",
         "training": false,
         "rate": 0.2,
-        "seed": 43,
+        "seed": null,
         "name": "Dropout"
       },
       {
@@ -37,13 +37,6 @@
         "type": "relu",
         "training": false,
         "name": "ReLU"
-      },
-      {
-        "type": "dropout",
-        "training": false,
-        "rate": 0.2,
-        "seed": 45,
-        "name": "Dropout"
       },
       {
         "type": "dense",
@@ -88,14 +81,14 @@
       ],
       "dtype": "float32"
     },
-    "6.weights": {
+    "5.weights": {
       "shape": [
         64,
         10
       ],
       "dtype": "float32"
     },
-    "6.bias": {
+    "5.bias": {
       "shape": [
         10
       ],

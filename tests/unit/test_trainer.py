@@ -9,15 +9,12 @@ import pytest
 
 from nnlib.exceptions import InvalidConfigError
 from nnlib.initializers import HeInitializer, XavierInitializer
-from nnlib.layers.base import Layer
-from nnlib.layers.dense import Dense
-from nnlib.layers.dropout import Dropout
+from nnlib.layers import Dense, Dropout, Layer, Sequential
+from nnlib.losses import MSELoss
 from nnlib.optim.adam import Adam
 from nnlib.optim.sgd import SGD
 from nnlib.tensor import Parameter, Tensor
 from nnlib.training import ICallback, Trainer
-from tests.fakes.fake_loss import FakeMSELoss
-from tests.fakes.fake_sequential import FakeSequential
 
 
 class _RecordingCallback(ICallback):
@@ -80,7 +77,7 @@ def test_trainer_callback_order_t16() -> None:
     model = Dense(2, 1, weight_initializer=XavierInitializer(seed=1))
     trainer = Trainer(
         model=model,
-        loss_fn=FakeMSELoss(),
+        loss_fn=MSELoss(),
         optimizer=SGD(lr=0.01, momentum=0.0),
         callbacks=[cb1, cb2],
     )
@@ -134,7 +131,7 @@ def test_trainer_request_stop_halts_early() -> None:
     model = Dense(2, 1, weight_initializer=HeInitializer(seed=2))
     trainer = Trainer(
         model=model,
-        loss_fn=FakeMSELoss(),
+        loss_fn=MSELoss(),
         optimizer=Adam(lr=0.01),
     )
     trainer.add_callback(stopper)
@@ -164,11 +161,11 @@ def test_trainer_switches_train_eval_modes_and_wraps_tensor() -> None:
     spy = _ModeSpyLayer()
     dropout = Dropout(rate=0.5, seed=7)
     dense = Dense(3, 2, weight_initializer=HeInitializer(seed=3))
-    model = FakeSequential([spy, dropout, dense])
+    model = Sequential([spy, dropout, dense])
 
     trainer = Trainer(
         model=model,
-        loss_fn=FakeMSELoss(),
+        loss_fn=MSELoss(),
         optimizer=Adam(lr=0.01),
     )
 
@@ -218,7 +215,7 @@ def test_trainer_weighted_loss_and_multiclass_int_labels() -> None:
 
     trainer = Trainer(
         model=_ConstantModel(),
-        loss_fn=FakeMSELoss(),
+        loss_fn=MSELoss(),
         optimizer=SGD(lr=0.1, momentum=0.0),
     )
 
@@ -243,14 +240,24 @@ def test_trainer_weighted_loss_and_multiclass_int_labels() -> None:
 def test_trainer_invalid_config_raises_error() -> None:
     """Tham số khởi tạo hoặc tham số fit không hợp lệ ném InvalidConfigError."""
     model = Dense(2, 1)
-    loss_fn = FakeMSELoss()
+    loss_fn = MSELoss()
     opt = Adam(lr=0.01)
+
+    class _DuckLoss:
+        def forward(self, y_pred: Tensor, y_true: Tensor) -> float:
+            return 0.0
+
+        def backward(self) -> Tensor:
+            return Tensor([[0.0]])
 
     with pytest.raises(InvalidConfigError):
         Trainer(model="not_layer", loss_fn=loss_fn, optimizer=opt)  # type: ignore[arg-type]
 
     with pytest.raises(InvalidConfigError):
-        Trainer(model=model, loss_fn=FakeMSELoss, optimizer=opt)
+        Trainer(model=model, loss_fn=MSELoss, optimizer=opt)  # type: ignore[arg-type]
+
+    with pytest.raises(InvalidConfigError):
+        Trainer(model=model, loss_fn=_DuckLoss(), optimizer=opt)  # type: ignore[arg-type]
 
     with pytest.raises(InvalidConfigError):
         Trainer(model=model, loss_fn=loss_fn, optimizer="not_opt")  # type: ignore[arg-type]
