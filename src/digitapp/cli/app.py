@@ -10,7 +10,12 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
-from digitapp.controllers import EvaluateController, NNError, TrainController
+from digitapp.controllers import (
+    EvaluateController,
+    NNError,
+    RecognitionController,
+    TrainController,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -80,7 +85,7 @@ def build_parser() -> argparse.ArgumentParser:
     eval_parser.add_argument(
         "--config",
         default="config/config.json",
-        help="Đường dẫn tệp cấu hình JSON (mặc định: config/config.json).",
+        help="Đường dẫn tới tệp cấu hình JSON (mặc định: config/config.json).",
     )
     eval_parser.add_argument(
         "--model-path", default=None, help="Đường dẫn mô hình cần đánh giá."
@@ -98,7 +103,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--log-file", default=None, help="Đường dẫn tệp ghi nhật ký logging."
     )
 
-    # 3. Lệnh predict (UC8 - gắn RecognitionController ở bước tiếp theo)
+    # 3. Lệnh predict (UC8)
     pred_parser = subparsers.add_parser(
         "predict",
         help="Nhận diện chữ số từ tệp ảnh (UC8).",
@@ -118,10 +123,21 @@ def build_parser() -> argparse.ArgumentParser:
     pred_parser.add_argument(
         "--config",
         default="config/config.json",
-        help="Đường dẫn tệp cấu hình JSON (mặc định: config/config.json).",
+        help="Đường dẫn tới tệp cấu hình JSON (mặc định: config/config.json).",
     )
     pred_parser.add_argument(
         "--model-path", default=None, help="Đường dẫn mô hình đã huấn luyện."
+    )
+    pred_parser.add_argument(
+        "--threshold",
+        type=float,
+        default=None,
+        help="Ngưỡng độ tự tin trong [0, 1].",
+    )
+    pred_parser.add_argument(
+        "--no-auto-invert",
+        action="store_true",
+        help="Tắt tự động đảo màu nền sáng.",
     )
     pred_parser.add_argument(
         "--log-file", default=None, help="Đường dẫn tệp ghi nhật ký logging."
@@ -188,81 +204,161 @@ def _collect_train_overrides(args: argparse.Namespace) -> dict[str, Any]:
     return overrides
 
 
-def _handle_train(args: argparse.Namespace) -> int:
-    """Thực thi lệnh CLI train (UC5)."""
-    overrides = _collect_train_overrides(args)
-    controller = TrainController()
-    result = controller.train(
-        args.config,
-        overrides=overrides if overrides else None,
-    )
-    metrics = result["final_metrics"]
-    history = result["history"]
-    print(
-        f"Huấn luyện hoàn tất ({len(history)} epoch, "
-        f"train={result['train_samples']}, val={result['val_samples']}):"
-    )
-    if metrics:
-        print(
-            f"  train_loss={metrics.get('train_loss', 0.0):.4f}, "
-            f"train_acc={metrics.get('train_acc', 0.0) * 100:.2f}%, "
-            f"val_loss={metrics.get('val_loss', 0.0):.4f}, "
-            f"val_acc={metrics.get('val_acc', 0.0) * 100:.2f}%"
+class CliApp:
+    """Điều phối giao diện dòng lệnh cho train, evaluate và predict.
+
+    Vai trò: Lớp biên giao diện dòng lệnh (Boundary / CLI) điều phối lệnh
+    train, evaluate và predict tới tầng controllers.
+
+    Thuộc tính:
+        _train_controller: Bộ điều phối ca sử dụng huấn luyện (UC5).
+        _evaluate_controller: Bộ điều phối ca sử dụng đánh giá (UC6).
+        _recognition_controller: Bộ điều phối nhận diện chữ số (UC7/UC8).
+        _parser: Bộ phân tích tham số dòng lệnh ``ArgumentParser``.
+    """
+
+    def __init__(
+        self,
+        train_controller: TrainController | None = None,
+        evaluate_controller: EvaluateController | None = None,
+        recognition_controller: RecognitionController | None = None,
+    ) -> None:
+        """Khởi tạo CliApp với các controller tùy chọn (hỗ trợ DI)."""
+        self._train_controller: TrainController = (
+            train_controller if train_controller is not None else TrainController()
         )
-    print(f"  Đã lưu mô hình tại: {result['model_path']}")
-    return 0
+        self._evaluate_controller: EvaluateController = (
+            evaluate_controller
+            if evaluate_controller is not None
+            else EvaluateController()
+        )
+        self._recognition_controller: RecognitionController = (
+            recognition_controller
+            if recognition_controller is not None
+            else RecognitionController()
+        )
+        self._parser: argparse.ArgumentParser = build_parser()
 
+    @property
+    def parser(self) -> argparse.ArgumentParser:
+        """Trả về ArgumentParser dùng cho CLI."""
+        return self._parser
 
-def _handle_evaluate(args: argparse.Namespace) -> int:
-    """Thực thi lệnh CLI evaluate (UC6)."""
-    controller = EvaluateController()
-    result = controller.evaluate(
-        model_path=args.model_path,
-        data_dir=args.data_dir,
-        config=args.config,
-        batch_size=args.batch_size,
-        loss_name=args.loss,
-    )
-    print(
-        f"Đánh giá hoàn tất trên {result['num_samples']} mẫu "
-        f"(mô hình: {result['model_path']}):"
-    )
-    print(f"  loss={result['loss']:.4f}, accuracy={result['accuracy'] * 100:.2f}%")
-    print("Ma trận nhầm lẫn:")
-    print(result["table"])
-    return 0
+    @property
+    def train_controller(self) -> TrainController:
+        """Trả về controller huấn luyện đang được gắn."""
+        return self._train_controller
 
+    @property
+    def evaluate_controller(self) -> EvaluateController:
+        """Trả về controller đánh giá đang được gắn."""
+        return self._evaluate_controller
 
-def _handle_predict(args: argparse.Namespace) -> int:
-    """Khung lệnh CLI predict (UC8 sẽ được nối với RecognitionController)."""
-    target_image = args.image_flag or args.image_path
-    if not target_image:
-        print("Lỗi: Vui lòng cung cấp đường dẫn ảnh cần nhận diện.", file=sys.stderr)
+    @property
+    def recognition_controller(self) -> RecognitionController:
+        """Trả về controller nhận diện chữ số đang được gắn."""
+        return self._recognition_controller
+
+    def _handle_train(self, args: argparse.Namespace) -> int:
+        """Thực thi lệnh CLI train (UC5)."""
+        overrides = _collect_train_overrides(args)
+        result = self._train_controller.train(
+            args.config,
+            overrides=overrides if overrides else None,
+        )
+        metrics = result["final_metrics"]
+        history = result["history"]
+        print(
+            f"Huấn luyện hoàn tất ({len(history)} epoch, "
+            f"train={result['train_samples']}, val={result['val_samples']}):"
+        )
+        if metrics:
+            print(
+                f"  train_loss={metrics.get('train_loss', 0.0):.4f}, "
+                f"train_acc={metrics.get('train_acc', 0.0) * 100:.2f}%, "
+                f"val_loss={metrics.get('val_loss', 0.0):.4f}, "
+                f"val_acc={metrics.get('val_acc', 0.0) * 100:.2f}%"
+            )
+        print(f"  Đã lưu mô hình tại: {result['model_path']}")
+        return 0
+
+    def _handle_evaluate(self, args: argparse.Namespace) -> int:
+        """Thực thi lệnh CLI evaluate (UC6)."""
+        result = self._evaluate_controller.evaluate(
+            model_path=args.model_path,
+            data_dir=args.data_dir,
+            config=args.config,
+            batch_size=args.batch_size,
+            loss_name=args.loss,
+        )
+        print(
+            f"Đánh giá hoàn tất trên {result['num_samples']} mẫu "
+            f"(mô hình: {result['model_path']}):"
+        )
+        print(
+            f"  loss={result['loss']:.4f}, " f"accuracy={result['accuracy'] * 100:.2f}%"
+        )
+        print("Ma trận nhầm lẫn:")
+        print(result["table"])
+        return 0
+
+    def _handle_predict(self, args: argparse.Namespace) -> int:
+        """Thực thi lệnh CLI predict (UC8)."""
+        target_image = args.image_flag or args.image_path
+        if not target_image or not str(target_image).strip():
+            print(
+                "Lỗi: Vui lòng cung cấp đường dẫn ảnh cần nhận diện.",
+                file=sys.stderr,
+            )
+            return 1
+
+        result = self._recognition_controller.recognize_file(
+            target_image,
+            auto_invert=not args.no_auto_invert,
+            model_path=args.model_path,
+            config=args.config,
+            confidence_threshold=args.threshold,
+        )
+        if result.is_empty:
+            print(f"Cảnh báo: {result.message}", file=sys.stderr)
+            return 1
+
+        print(f"Tệp ảnh: {target_image}")
+        print(result.message)
+        if not result.is_confident and result.digit is not None:
+            print(
+                f"  Lớp cao nhất: {result.digit} " f"({result.confidence * 100:.1f}%)"
+            )
+
+        ranked = sorted(
+            enumerate(result.probabilities),
+            key=lambda item: item[1],
+            reverse=True,
+        )[:3]
+        top_str = ", ".join(f"{idx}: {prob * 100:.1f}%" for idx, prob in ranked)
+        print(f"  Top-3 xác suất: {top_str}")
+        return 0
+
+    def run(self, argv: Sequence[str] | None = None) -> int:
+        """Phân tích tham số dòng lệnh và thực thi lệnh tương ứng."""
+        args = self._parser.parse_args(argv)
+
+        with _managed_logging(getattr(args, "log_file", None)):
+            try:
+                if args.command == "train":
+                    return self._handle_train(args)
+                if args.command == "evaluate":
+                    return self._handle_evaluate(args)
+                if args.command == "predict":
+                    return self._handle_predict(args)
+            except (NNError, OSError) as exc:
+                logger.error("Lệnh CLI '%s' thất bại: %s", args.command, exc)
+                print(f"Lỗi: {exc}", file=sys.stderr)
+                return 1
+
         return 1
-    print(
-        "Chức năng predict từ tệp ảnh (UC8) sẽ được nối khi hoàn thiện "
-        "RecognitionController ở chặng tiếp theo.",
-        file=sys.stderr,
-    )
-    return 2
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Điểm vào chính của CLI nhận diện chữ số, trả về mã thoát 0 hoặc != 0."""
-    parser = build_parser()
-    args = parser.parse_args(argv)
-
-    with _managed_logging(getattr(args, "log_file", None)):
-        try:
-            if args.command == "train":
-                return _handle_train(args)
-            if args.command == "evaluate":
-                return _handle_evaluate(args)
-            if args.command == "predict":
-                return _handle_predict(args)
-        except (NNError, OSError) as exc:
-            logger.error("Lệnh CLI '%s' thất bại: %s", args.command, exc)
-            print(f"Lỗi: {exc}", file=sys.stderr)
-            return 1
-
-    return 1
+    return CliApp().run(argv)

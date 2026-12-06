@@ -9,9 +9,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from PIL import Image, ImageDraw
 
-from digitapp.cli import build_parser, main
+from digitapp.cli import CliApp, build_parser, main
 from digitapp.common.paths import get_project_root, resource_path
+from digitapp.controllers import RecognitionController
 
 
 def _prepare_cli_workspace(tmp_path: Path) -> tuple[Path, Path]:
@@ -94,9 +96,13 @@ def test_cli_parser_supports_train_evaluate_predict() -> None:
     assert eval_args.command == "evaluate"
     assert eval_args.batch_size == 64
 
-    pred_args = parser.parse_args(["predict", "sample.png"])
+    pred_args = parser.parse_args(
+        ["predict", "sample.png", "--threshold", "0.75", "--no-auto-invert"]
+    )
     assert pred_args.command == "predict"
     assert pred_args.image_path == "sample.png"
+    assert pred_args.threshold == 0.75
+    assert pred_args.no_auto_invert is True
 
 
 def test_cli_train_and_evaluate_offline_roundtrip(
@@ -149,7 +155,7 @@ def test_cli_train_and_evaluate_offline_roundtrip(
     assert "Ma trận nhầm lẫn" in eval_out
 
 
-def test_cli_errors_return_nonzero_and_predict_placeholder(
+def test_cli_errors_return_nonzero(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -177,6 +183,88 @@ def test_cli_errors_return_nonzero_and_predict_placeholder(
     assert exit_pred_no_img != 0
     assert "Lỗi:" in capsys.readouterr().err
 
-    exit_pred_stub = main(["predict", "digit.png"])
-    assert exit_pred_stub != 0
-    assert "UC8" in capsys.readouterr().err
+    exit_pred_missing_img = main(
+        ["predict", str(tmp_path / "missing_digit.png"), "--config", str(cfg_path)]
+    )
+    assert exit_pred_missing_img != 0
+    assert "Lỗi:" in capsys.readouterr().err
+
+
+def test_cli_predict_end_to_end_and_edge_cases(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Lệnh CLI predict chạy UC8 thông suốt, hỗ trợ --threshold và cảnh báo rỗng."""
+    cfg_path, model_path = _prepare_cli_workspace(tmp_path)
+    log_file = tmp_path / "logs" / "predict.log"
+
+    assert (
+        main(
+            [
+                "train",
+                "--config",
+                str(cfg_path),
+                "--epochs",
+                "1",
+                "--no-early-stopping",
+            ]
+        )
+        == 0
+    )
+    capsys.readouterr()
+
+    img_path = tmp_path / "digit_sample.png"
+    img = Image.new("L", (140, 140), color=255)
+    draw = ImageDraw.Draw(img)
+    draw.line([(70, 25), (70, 115)], fill=0, width=14)
+    img.save(img_path)
+
+    exit_ok = main(
+        [
+            "predict",
+            str(img_path),
+            "--config",
+            str(cfg_path),
+            "--log-file",
+            str(log_file),
+        ]
+    )
+    assert exit_ok == 0
+    out_ok = capsys.readouterr().out
+    assert "Tệp ảnh:" in out_ok
+    assert "Top-3 xác suất:" in out_ok
+    assert ("Dự đoán:" in out_ok) or ("Không chắc chắn" in out_ok)
+    assert log_file.is_file()
+    assert "UC8 recognize_file" in log_file.read_text(encoding="utf-8")
+
+    exit_uncertain = main(
+        [
+            "predict",
+            "--image",
+            str(img_path),
+            "--config",
+            str(cfg_path),
+            "--model-path",
+            str(model_path),
+            "--threshold",
+            "0.9999",
+        ]
+    )
+    assert exit_uncertain == 0
+    out_uncertain = capsys.readouterr().out
+    assert "Không chắc chắn" in out_uncertain
+    assert "Lớp cao nhất:" in out_uncertain
+
+    empty_img = tmp_path / "empty_canvas.png"
+    Image.new("L", (100, 100), color=0).save(empty_img)
+    exit_empty = main(
+        ["predict", str(empty_img), "--config", str(cfg_path), "--no-auto-invert"]
+    )
+    assert exit_empty != 0
+    assert "Cảnh báo:" in capsys.readouterr().err
+
+    custom_controller = RecognitionController()
+    app = CliApp(recognition_controller=custom_controller)
+    assert app.recognition_controller is custom_controller
+    assert app.run(["predict", str(img_path), "--config", str(cfg_path)]) == 0
+    assert custom_controller.is_model_loaded is True
