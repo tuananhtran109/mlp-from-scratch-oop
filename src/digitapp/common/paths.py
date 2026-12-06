@@ -32,3 +32,21 @@ def resource_path(relative_path: str | Path) -> Path:
         base_dir = get_project_root()
 
     return (base_dir / rel).resolve()
+
+
+def writable_path(relative_path: str | Path) -> Path:
+    """Trả về đường dẫn ghi tệp an toàn (tránh ghi vào _MEIPASS chỉ đọc khi frozen).
+
+    Khi chạy dạng PyInstaller frozen, đường dẫn tương đối được đặt cạnh tệp
+    thực thi ``sys.executable``; khi chạy từ mã nguồn, đặt theo thư mục gốc dự án.
+    """
+    rel = Path(relative_path)
+    if rel.is_absolute():
+        return rel.resolve()
+
+    if getattr(sys, "frozen", False):
+        base_dir = Path(sys.executable).resolve().parent
+    else:
+        base_dir = get_project_root()
+
+    return (base_dir / rel).resolve()

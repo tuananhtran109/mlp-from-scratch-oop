@@ -53,6 +53,9 @@
   },
   "app": {
     "model_path": "models/mnist_mlp",
-    "confidence_threshold": 0.6
+    "confidence_threshold": 0.6,
+    "canvas_size": 280,
+    "brush_width": 20,
+    "log_dir": "logs"
   }
 }

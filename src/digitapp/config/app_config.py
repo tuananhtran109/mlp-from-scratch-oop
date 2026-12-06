@@ -192,6 +192,27 @@ class AppConfig:
                 f"nhận được: {conf!r}."
             )
 
+        for opt_int_key in ("canvas_size", "brush_width"):
+            if opt_int_key in app and app[opt_int_key] is not None:
+                val = app[opt_int_key]
+                if (
+                    isinstance(val, bool)
+                    or not isinstance(val, (int, np.integer))
+                    or int(val) <= 0
+                ):
+                    raise InvalidConfigError(
+                        f"Trường 'app.{opt_int_key}' phải là số nguyên dương, "
+                        f"nhận được: {val!r}."
+                    )
+
+        if "log_dir" in app and app["log_dir"] is not None:
+            log_dir = app["log_dir"]
+            if not isinstance(log_dir, str) or not log_dir.strip():
+                raise InvalidConfigError(
+                    f"Trường 'app.log_dir' phải là chuỗi không rỗng, "
+                    f"nhận được: {log_dir!r}."
+                )
+
         # 4. Kiểm tra nhóm "model"
         model = self._values["model"]
         layers = model.get("layers")
@@ -282,6 +303,24 @@ class AppConfig:
     def confidence_threshold(self) -> float:
         """Trả về ngưỡng xác suất nhận diện tin cậy."""
         return float(self.app_config["confidence_threshold"])
+
+    @property
+    def canvas_size(self) -> int:
+        """Trả về kích thước cạnh canvas vẽ tay (mặc định 280)."""
+        val = self.app_config.get("canvas_size")
+        return 280 if val is None else int(val)
+
+    @property
+    def brush_width(self) -> int:
+        """Trả về độ dày nét vẽ trên canvas (mặc định 20)."""
+        val = self.app_config.get("brush_width")
+        return 20 if val is None else int(val)
+
+    @property
+    def log_dir(self) -> str:
+        """Trả về thư mục lưu nhật ký logging (mặc định 'logs')."""
+        val = self.app_config.get("log_dir")
+        return "logs" if val is None else str(val)
 
     @classmethod
     def from_dict(cls, values: Mapping[str, Any]) -> AppConfig:
