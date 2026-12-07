@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from digitapp.common.paths import get_project_root, resource_path
+from digitapp.common.paths import get_project_root, resource_path, writable_path
 from digitapp.config.app_config import AppConfig
 from nnlib.exceptions import InvalidConfigError, StateError
 
@@ -35,6 +35,26 @@ def test_resource_path_frozen_simulation(monkeypatch: pytest.MonkeyPatch) -> Non
     assert str(resolved).startswith(str(fake_meipass.resolve()))
 
 
+def test_writable_path_dev_and_frozen_simulation(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """writable_path trỏ gốc dự án khi dev và cạnh sys.executable khi frozen."""
+    dev_log = writable_path("logs/app.log")
+    assert dev_log == (get_project_root() / "logs" / "app.log").resolve()
+
+    abs_target = tmp_path / "custom.log"
+    assert writable_path(abs_target) == abs_target.resolve()
+
+    fake_exe = tmp_path / "dist_dir" / "digitapp_gui.exe"
+    fake_exe.parent.mkdir(parents=True)
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(fake_exe), raising=False)
+
+    frozen_log = writable_path("logs/app.log")
+    assert frozen_log == (fake_exe.parent / "logs" / "app.log").resolve()
+
+
 def test_app_config_load_and_properties_t24() -> None:
     """Kiểm thử T24: Nạp tệp cấu hình mặc định và kiểm tra toàn bộ thuộc tính."""
     config = AppConfig()
@@ -50,6 +70,9 @@ def test_app_config_load_and_properties_t24() -> None:
     assert config.learning_rate == 0.001
     assert config.model_path == "models/mnist_mlp"
     assert config.confidence_threshold == 0.6
+    assert config.canvas_size == 280
+    assert config.brush_width == 20
+    assert config.log_dir == "logs"
     assert config.early_stopping_patience == 3
     assert config.early_stopping_min_delta == 0.0
     assert config.optimizer_config == {"name": "adam", "lr": 0.001}
@@ -208,6 +231,21 @@ def test_app_config_from_dict_and_early_stopping_validation() -> None:
     cfg_no_es = AppConfig.from_dict(base_cfg)
     assert cfg_no_es.early_stopping_patience is None
     assert cfg_no_es.early_stopping_min_delta == 0.0
+    assert cfg_no_es.canvas_size == 280
+    assert cfg_no_es.brush_width == 20
+    assert cfg_no_es.log_dir == "logs"
+
+    for bad_app_field in (
+        {"canvas_size": 0},
+        {"canvas_size": True},
+        {"brush_width": -3},
+        {"brush_width": True},
+        {"log_dir": "   "},
+        {"log_dir": 123},
+    ):
+        bad_app_cfg = {**base_cfg, "app": {**base_cfg["app"], **bad_app_field}}
+        with pytest.raises(InvalidConfigError):
+            AppConfig.from_dict(bad_app_cfg)
 
     for bad_es in (
         "invalid",
