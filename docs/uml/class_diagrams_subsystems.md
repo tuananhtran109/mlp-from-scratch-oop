@@ -382,7 +382,7 @@ classDiagram
     ICallback --> Trainer : _trainer
 ```
 
-## 5. Module `digitapp` (Controllers, Data, Metrics, Config, CLI)
+## 5. Module `digitapp`: Dữ liệu, Predictor, Metrics, Config và Controllers
 
 ```mermaid
 classDiagram
@@ -399,14 +399,28 @@ classDiagram
     }
     class ITransform {
         <<interface>>
+        +__call__(x)* ndarray
     }
     class OneHotEncoder {
         -_num_classes: int
         +num_classes() int
+        +__call__(labels) ndarray
     }
     class Normalizer {
         -_scale: float
         +scale() float
+        +__call__(x) ndarray
+    }
+    class DigitPreprocessor {
+        -_target_size: int
+        -_box_size: int
+        -_empty_threshold: float
+        +target_size() int
+        +box_size() int
+        +empty_threshold() float
+        +process_to_2d(image) ndarray
+        +process(image) ndarray
+        +__call__(x) ndarray
     }
     class DataLoader {
         -_dataset: IDataset
@@ -432,6 +446,27 @@ classDiagram
         +load() None
         +validate() None
         +from_dict(values)$ AppConfig
+        +model_path() str
+        +confidence_threshold() float
+        +canvas_size() int
+        +brush_width() int
+        +log_dir() str
+    }
+    class Prediction {
+        <<dataclass>>
+        +digit: int
+        +probabilities: tuple~float~
+        +confidence: float
+        +is_confident: bool
+        +message: str
+    }
+    class Predictor {
+        -_model: Layer
+        -_threshold: float
+        +model() Layer
+        +threshold() float
+        +from_repository(repository, model_path, threshold)$ Predictor
+        +predict(vector) Prediction
     }
     class ModelController {
         -_repository: IModelRepository
@@ -452,12 +487,43 @@ classDiagram
         -_repository: IModelRepository
         +evaluate(model_path, data_dir, config) dict
     }
+    class RecognitionResult {
+        <<dataclass>>
+        +digit: int
+        +probabilities: tuple~float~
+        +confidence: float
+        +is_confident: bool
+        +is_empty: bool
+        +message: str
+        +prediction: Prediction
+        +processed_image: ndarray
+    }
+    class RecognitionController {
+        +EMPTY_CANVAS_MESSAGE: str$
+        -_predictor: Predictor
+        -_preprocessor: ITransform
+        -_repository: IModelRepository
+        -_model_path: str
+        -_confidence_threshold: float
+        +predictor() Predictor
+        +preprocessor() ITransform
+        +repository() IModelRepository
+        +model_path() str
+        +confidence_threshold() float
+        +is_model_loaded() bool
+        +load_app_settings(config) dict
+        +load_model(model_path, config) Predictor
+        +recognize_drawing(image) RecognitionResult
+        +recognize_file(image_path) RecognitionResult
+    }
 
     IDataset <|.. MnistDataset
     ITransform <|.. OneHotEncoder
     ITransform <|.. Normalizer
+    ITransform <|.. DigitPreprocessor
     DataLoader o-- IDataset
     DataLoader *-- OneHotEncoder
+    Predictor ..> Prediction : creates
     TrainController o-- ModelController
     TrainController ..> AppConfig
     TrainController ..> DataLoader
@@ -466,5 +532,91 @@ classDiagram
     EvaluateController ..> DataLoader
     EvaluateController ..> MnistDataset
     EvaluateController ..> ConfusionMatrix
+    RecognitionController o-- Predictor : _predictor
+    RecognitionController o-- ITransform : _preprocessor
+    RecognitionController ..> AppConfig
+    RecognitionController ..> RecognitionResult : returns
+    RecognitionResult o-- Prediction : prediction
     ModelController ..> AppConfig
+```
+
+## 6. Module `digitapp.cli` và `digitapp.gui` (Giao diện CLI & GUI MVP)
+
+```mermaid
+classDiagram
+    class CliApp {
+        -_train_controller: TrainController
+        -_evaluate_controller: EvaluateController
+        -_recognition_controller: RecognitionController
+        -_parser: ArgumentParser
+        +parser() ArgumentParser
+        +train_controller() TrainController
+        +evaluate_controller() EvaluateController
+        +recognition_controller() RecognitionController
+        +run(argv) int
+    }
+    class IRecognitionView {
+        <<interface>>
+        +get_canvas_image()* Image
+        +clear_canvas()* None
+        +show_result(result)* None
+        +show_warning(message)* None
+        +show_error(message)* None
+        +set_status(message)* None
+    }
+    class DrawingCanvasView {
+        -_root: Misc
+        -_canvas_size: int
+        -_brush_width: int
+        -_show_dialogs: bool
+        -_image: Image
+        -_draw: ImageDraw
+        -_last_point: tuple
+        -_on_predict: Callable
+        -_on_clear: Callable
+        -_on_open_file: Callable
+        +canvas_size() int
+        +brush_width() int
+        +bind_actions(on_predict, on_clear, on_open_file) None
+        +draw_stroke(x0, y0, x1, y1) None
+        +get_canvas_image() Image
+        +clear_canvas() None
+        +show_result(result) None
+        +show_warning(message) None
+        +show_error(message) None
+        +set_status(message) None
+    }
+    class RecognitionPresenter {
+        -_view: IRecognitionView
+        -_controller: RecognitionController
+        -_last_result: RecognitionResult
+        -_settings: dict
+        +view() IRecognitionView
+        +controller() RecognitionController
+        +last_result() RecognitionResult
+        +settings() dict
+        +initialize(config, model_path) bool
+        +on_predict_drawing() None
+        +on_predict_file(image_path) None
+        +on_clear() None
+    }
+    class DigitRecognizerApp {
+        -_controller: RecognitionController
+        -_config_path: Path
+        -_model_path: Path
+        -_show_dialogs: bool
+        -_root: Tk
+        -_view: DrawingCanvasView
+        -_presenter: RecognitionPresenter
+        +controller() RecognitionController
+        +view() DrawingCanvasView
+        +presenter() RecognitionPresenter
+        +build(withdraw) tuple
+        +run(auto_close_ms, withdraw) int
+    }
+
+    IRecognitionView <|.. DrawingCanvasView
+    RecognitionPresenter o-- IRecognitionView : _view
+    DigitRecognizerApp *-- DrawingCanvasView : _view
+    DigitRecognizerApp *-- RecognitionPresenter : _presenter
 ```

@@ -48,8 +48,8 @@ def test_uml_diagrams_sync_with_source_code_and_cover_at_least_16_classes() -> N
     assert sequence_file.is_file()
 
     src_classes = _collect_src_classes()
-    # Các lớp giả/bên ngoài không phải lớp Python trong src/
-    non_class_labels = {"CliApp", "Exception"}
+    # Lớp built-in bên ngoài không phải lớp Python định nghĩa trong src/
+    non_class_labels = {"Exception"}
 
     overview_classes = _extract_mermaid_classes(
         overview_file.read_text(encoding="utf-8")

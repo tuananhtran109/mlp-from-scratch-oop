@@ -1,6 +1,6 @@
 # Sơ đồ lớp UML tổng thể (Đồng bộ mã nguồn `src/`)
 
-Sơ đồ tổng thể dưới đây thể hiện **37 lớp/interface trọng tâm** (cùng nút mô-đun `CliApp` đại diện Tầng 1, vượt xa chỉ tiêu `>= 16 lớp`) xuyên suốt 4 tầng kiến trúc và cả hai phân hệ (**A: lõi `nnlib` + `ModelController`** và **B: `optim`, `training`, `digitapp`**), thể hiện đầy đủ **5 loại quan hệ UML**.
+Sơ đồ tổng thể dưới đây thể hiện **46 lớp/interface trọng tâm** (100% đều là lớp Python thực tế trong `src/`, vượt mức `>= 16 lớp`) xuyên suốt 4 tầng kiến trúc và cả hai phân hệ (**A: lõi `nnlib` + `ModelController`** và **B: `optim`, `training`, `digitapp`**), thể hiện đầy đủ **5 loại quan hệ UML**.
 
 ```mermaid
 classDiagram
@@ -8,9 +8,44 @@ classDiagram
 
     namespace Tang_1_Giao_Dien {
         class CliApp {
-            <<module digitapp.cli.app>>
-            +build_parser() ArgumentParser
-            +main(argv) int
+            -_train_controller: TrainController
+            -_evaluate_controller: EvaluateController
+            -_recognition_controller: RecognitionController
+            -_parser: ArgumentParser
+            +run(argv) int
+        }
+        class IRecognitionView {
+            <<interface>>
+            +get_canvas_image()* Image
+            +clear_canvas()* None
+            +show_result(result)* None
+            +show_warning(message)* None
+            +show_error(message)* None
+            +set_status(message)* None
+        }
+        class DrawingCanvasView {
+            -_canvas_size: int
+            -_brush_width: int
+            -_image: Image
+            +draw_stroke(x0, y0, x1, y1) None
+            +get_canvas_image() Image
+            +show_result(result) None
+        }
+        class RecognitionPresenter {
+            -_view: IRecognitionView
+            -_controller: RecognitionController
+            -_last_result: RecognitionResult
+            +initialize(config, model_path) bool
+            +on_predict_drawing() None
+            +on_predict_file(image_path) None
+            +on_clear() None
+        }
+        class DigitRecognizerApp {
+            -_controller: RecognitionController
+            -_view: DrawingCanvasView
+            -_presenter: RecognitionPresenter
+            +build() tuple
+            +run(auto_close_ms) int
         }
     }
 
@@ -33,6 +68,16 @@ classDiagram
         class EvaluateController {
             -_repository: IModelRepository
             +evaluate(model_path, data_dir, config) dict
+        }
+        class RecognitionController {
+            -_predictor: Predictor
+            -_preprocessor: ITransform
+            -_repository: IModelRepository
+            -_confidence_threshold: float
+            +load_app_settings(config) dict
+            +load_model(model_path, config) Predictor
+            +recognize_drawing(image) RecognitionResult
+            +recognize_file(image_path) RecognitionResult
         }
     }
 
@@ -240,6 +285,24 @@ classDiagram
             +update(y_true, y_pred) None
             +accuracy() float
         }
+        class ITransform {
+            <<interface>>
+            +__call__(x)* ndarray
+        }
+        class DigitPreprocessor {
+            -_target_size: int
+            -_box_size: int
+            -_empty_threshold: float
+            +process_to_2d(image) ndarray
+            +process(image) ndarray
+            +__call__(x) ndarray
+        }
+        class Predictor {
+            -_model: Layer
+            -_threshold: float
+            +from_repository(repository, model_path, threshold)$ Predictor
+            +predict(vector) Prediction
+        }
     }
 
     namespace Tang_4_Ha_Tang {
@@ -276,10 +339,14 @@ classDiagram
     ICallback <|.. EarlyStopping
     ICallback <|.. CheckpointCallback
     IDataset <|.. MnistDataset
+    ITransform <|.. DigitPreprocessor
+    IRecognitionView <|.. DrawingCanvasView
 
     %% 3. Hop thanh (Composition)
     Dense *-- Parameter : _weights, _bias
     Trainer *-- TrainingHistory : _history
+    DigitRecognizerApp *-- DrawingCanvasView : _view
+    DigitRecognizerApp *-- RecognitionPresenter : _presenter
 
     %% 4. Ket tap (Aggregation) - gom cac mui ten xuyen phan he A <-> B
     Sequential o-- Layer : _layers
@@ -296,6 +363,16 @@ classDiagram
     TrainController o-- ModelController : _model_controller (B->A)
     TrainController o-- IModelRepository : _repository (B->A)
     EvaluateController o-- IModelRepository : _repository (B->A)
+    RecognitionController o-- Predictor : _predictor
+    RecognitionController o-- ITransform : _preprocessor
+    RecognitionController o-- IModelRepository : _repository (B->A)
+    Predictor o-- Layer : _model (B->A)
+    RecognitionPresenter o-- IRecognitionView : _view
+    RecognitionPresenter o-- RecognitionController : _controller
+    DigitRecognizerApp o-- RecognitionController : _controller
+    CliApp o-- TrainController : _train_controller
+    CliApp o-- EvaluateController : _evaluate_controller
+    CliApp o-- RecognitionController : _recognition_controller
 
     %% 5. Phu thuoc (Dependency) - gom cac mui ten xuyen phan he A <-> B
     IOptimizer ..> Parameter : step(params) (B->A)
@@ -308,19 +385,19 @@ classDiagram
     NpzModelRepository ..> ModelBuilder : rebuild Sequential
     GradientChecker ..> Layer : check_input/params
     GradientChecker ..> ILossFunction : check_loss
-    CliApp ..> TrainController : UC5 train
-    CliApp ..> EvaluateController : UC6 evaluate
     TrainController ..> Trainer : fit()
     TrainController ..> OptimizerFactory : from_config()
     TrainController ..> AppConfig : load
+    RecognitionController ..> AppConfig : load_app_settings()
+    Predictor ..> IModelRepository : from_repository() (B->A)
 ```
 
 ## Bảng đối chiếu 5 loại quan hệ UML (Mục 6 checklist)
 
 | Loại quan hệ | Ký hiệu | Ví dụ trong mã nguồn (chú ý quan hệ xuyên phân hệ A ↔ B) |
 | --- | --- | --- |
-| **Kế thừa** (Inheritance) | `──▷` (`<\|--`) | `Parameter` → `Tensor`; `Dense`, `Activation`, `Dropout`, `Sequential`, `Flatten` → `Layer`; `ReLU`, `Sigmoid`, `Tanh`, `Softmax`, `LeakyReLU` → `Activation`; **`AppError` (B) → `NNError` (A)** |
-| **Thực thi interface** (Realization) | `┄┄▷` (`<\|..`) | `MSELoss`, `CrossEntropyLoss` → `ILossFunction`; `SGD`, `Adam` → `IOptimizer`; `HeInitializer`, `XavierInitializer`, `ZerosInitializer` → `IInitializer`; `NpzModelRepository` → `IModelRepository`; `MnistDataset` → `IDataset`; `LoggingCallback`, `EarlyStopping`, `CheckpointCallback` → `ICallback` |
-| **Hợp thành** (Composition) | `◆──` (`*--`) | `Dense ◆── Parameter` (`_weights`, `_bias`); `Trainer ◆── TrainingHistory` (`_history`); `DataLoader ◆── OneHotEncoder` (`_encoder`) |
-| **Kết tập** (Aggregation) | `◇──` (`o--`) | `Sequential ◇── Layer`; **`Trainer` (B) `◇── Layer / Sequential`, `ILossFunction` (A)**; `Trainer ◇── IOptimizer, ICallback`; **`CheckpointCallback` (B) `◇── IModelRepository` (A)**; `ModelController ◇── IModelRepository, GradientChecker, ILossFunction`; **`TrainController`, `EvaluateController` (B) `◇── ModelController / IModelRepository` (A)** |
-| **Phụ thuộc** (Dependency) | `┄┄>` (`..>`) | **`IOptimizer.step` (B) `..> Parameter` (A)**; `LayerFactory ..> Layer`; `ModelBuilder ..> LayerFactory, Sequential`; `NpzModelRepository ..> LayerFactory, ModelBuilder`; `GradientChecker ..> Layer, ILossFunction`; `CliApp ..> TrainController, EvaluateController` |
+| **Kế thừa** (Inheritance) | `──▷` (`<\|--`) | `Parameter` → `Tensor`; `Dense`, `Activation`, `Dropout`, `Sequential`, `Flatten` → `Layer`; `ReLU`, `Sigmoid`, `Tanh`, `Softmax`, `LeakyReLU` → `Activation`; **`AppError`, `DataFormatError`, `EmptyCanvasError` (B) → `NNError` (A)** |
+| **Thực thi interface** (Realization) | `┄┄▷` (`<\|..`) | `MSELoss`, `CrossEntropyLoss` → `ILossFunction`; `SGD`, `Adam` → `IOptimizer`; `HeInitializer`, `XavierInitializer`, `ZerosInitializer` → `IInitializer`; `NpzModelRepository` → `IModelRepository`; `MnistDataset` → `IDataset`; `DigitPreprocessor` → `ITransform`; `DrawingCanvasView` → `IRecognitionView`; `LoggingCallback`, `EarlyStopping`, `CheckpointCallback` → `ICallback` |
+| **Hợp thành** (Composition) | `◆──` (`*--`) | `Dense ◆── Parameter` (`_weights`, `_bias`); `Trainer ◆── TrainingHistory` (`_history`); `DataLoader ◆── OneHotEncoder` (`_encoder`); `DigitRecognizerApp ◆── DrawingCanvasView, RecognitionPresenter` |
+| **Kết tập** (Aggregation) | `◇──` (`o--`) | `Sequential ◇── Layer`; **`Trainer`, `Predictor` (B) `◇── Layer / Sequential`, `ILossFunction` (A)**; `Trainer ◇── IOptimizer, ICallback`; **`CheckpointCallback`, `RecognitionController` (B) `◇── IModelRepository` (A)**; `ModelController ◇── IModelRepository, GradientChecker, ILossFunction`; **`TrainController`, `EvaluateController` (B) `◇── ModelController / IModelRepository` (A)**; `CliApp ◇── TrainController, EvaluateController, RecognitionController` |
+| **Phụ thuộc** (Dependency) | `┄┄>` (`..>`) | **`IOptimizer.step` (B) `..> Parameter` (A)**; **`Predictor.from_repository` (B) `..> IModelRepository` (A)**; `LayerFactory ..> Layer`; `ModelBuilder ..> LayerFactory, Sequential`; `NpzModelRepository ..> LayerFactory, ModelBuilder`; `GradientChecker ..> Layer, ILossFunction`; `RecognitionController ..> AppConfig` |
