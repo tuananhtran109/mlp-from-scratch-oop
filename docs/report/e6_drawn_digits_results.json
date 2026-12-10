@@ -1,0 +1,781 @@
+{
+  "experiment": "E6",
+  "model_path": "models/mnist_mlp",
+  "threshold": 0.6,
+  "auto_invert": false,
+  "total_samples": 100,
+  "authors_count": {
+    "a": 50,
+    "b": 50
+  },
+  "with_center_of_mass": {
+    "mode_name": "with_center_of_mass",
+    "center_by_mass": true,
+    "total": 100,
+    "correct": 87,
+    "accuracy": 0.87,
+    "confident_count": 94,
+    "confident_rate": 0.94,
+    "confident_accuracy": 0.904255,
+    "per_author": {
+      "a": {
+        "total": 50,
+        "correct": 42,
+        "accuracy": 0.84
+      },
+      "b": {
+        "total": 50,
+        "correct": 45,
+        "accuracy": 0.9
+      }
+    },
+    "per_digit_recall": {
+      "0": 1.0,
+      "1": 0.6,
+      "2": 1.0,
+      "3": 1.0,
+      "4": 0.9,
+      "5": 0.9,
+      "6": 0.9,
+      "7": 0.9,
+      "8": 0.9,
+      "9": 0.6
+    },
+    "confusion_matrix": [
+      [
+        10,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        6,
+        0,
+        0,
+        3,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        10,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        10,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        9,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        9,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        9,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        9,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        9,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        3,
+        6
+      ]
+    ],
+    "top_confusions": [
+      {
+        "true": 1,
+        "pred": 4,
+        "count": 3
+      },
+      {
+        "true": 9,
+        "pred": 8,
+        "count": 3
+      },
+      {
+        "true": 1,
+        "pred": 7,
+        "count": 1
+      },
+      {
+        "true": 4,
+        "pred": 6,
+        "count": 1
+      },
+      {
+        "true": 5,
+        "pred": 3,
+        "count": 1
+      },
+      {
+        "true": 6,
+        "pred": 5,
+        "count": 1
+      },
+      {
+        "true": 7,
+        "pred": 8,
+        "count": 1
+      },
+      {
+        "true": 8,
+        "pred": 6,
+        "count": 1
+      },
+      {
+        "true": 9,
+        "pred": 3,
+        "count": 1
+      }
+    ],
+    "misclassified": [
+      {
+        "file": "1_a_01.png",
+        "author": "a",
+        "true": 1,
+        "pred": 4,
+        "confidence": 0.918547,
+        "is_confident": true
+      },
+      {
+        "file": "1_a_03.png",
+        "author": "a",
+        "true": 1,
+        "pred": 4,
+        "confidence": 0.701345,
+        "is_confident": true
+      },
+      {
+        "file": "1_a_05.png",
+        "author": "a",
+        "true": 1,
+        "pred": 4,
+        "confidence": 0.960459,
+        "is_confident": true
+      },
+      {
+        "file": "1_b_05.png",
+        "author": "b",
+        "true": 1,
+        "pred": 7,
+        "confidence": 0.999142,
+        "is_confident": true
+      },
+      {
+        "file": "4_a_05.png",
+        "author": "a",
+        "true": 4,
+        "pred": 6,
+        "confidence": 0.544647,
+        "is_confident": false
+      },
+      {
+        "file": "5_b_05.png",
+        "author": "b",
+        "true": 5,
+        "pred": 3,
+        "confidence": 0.525616,
+        "is_confident": false
+      },
+      {
+        "file": "6_a_05.png",
+        "author": "a",
+        "true": 6,
+        "pred": 5,
+        "confidence": 0.952545,
+        "is_confident": true
+      },
+      {
+        "file": "7_a_05.png",
+        "author": "a",
+        "true": 7,
+        "pred": 8,
+        "confidence": 0.408945,
+        "is_confident": false
+      },
+      {
+        "file": "8_b_03.png",
+        "author": "b",
+        "true": 8,
+        "pred": 6,
+        "confidence": 0.569134,
+        "is_confident": false
+      },
+      {
+        "file": "9_a_02.png",
+        "author": "a",
+        "true": 9,
+        "pred": 8,
+        "confidence": 0.844807,
+        "is_confident": true
+      },
+      {
+        "file": "9_a_04.png",
+        "author": "a",
+        "true": 9,
+        "pred": 8,
+        "confidence": 0.853311,
+        "is_confident": true
+      },
+      {
+        "file": "9_b_01.png",
+        "author": "b",
+        "true": 9,
+        "pred": 3,
+        "confidence": 0.920418,
+        "is_confident": true
+      },
+      {
+        "file": "9_b_04.png",
+        "author": "b",
+        "true": 9,
+        "pred": 8,
+        "confidence": 0.760835,
+        "is_confident": true
+      }
+    ],
+    "confusion_table": " T\\P  0  1  2  3  4  5  6  7  8  9\n  0  10  0  0  0  0  0  0  0  0  0\n  1   0  6  0  0  3  0  0  1  0  0\n  2   0  0 10  0  0  0  0  0  0  0\n  3   0  0  0 10  0  0  0  0  0  0\n  4   0  0  0  0  9  0  1  0  0  0\n  5   0  0  0  1  0  9  0  0  0  0\n  6   0  0  0  0  0  1  9  0  0  0\n  7   0  0  0  0  0  0  0  9  1  0\n  8   0  0  0  0  0  0  1  0  9  0\n  9   0  0  0  1  0  0  0  0  3  6"
+  },
+  "without_center_of_mass": {
+    "mode_name": "without_center_of_mass",
+    "center_by_mass": false,
+    "total": 100,
+    "correct": 69,
+    "accuracy": 0.69,
+    "confident_count": 92,
+    "confident_rate": 0.92,
+    "confident_accuracy": 0.73913,
+    "per_author": {
+      "a": {
+        "total": 50,
+        "correct": 36,
+        "accuracy": 0.72
+      },
+      "b": {
+        "total": 50,
+        "correct": 33,
+        "accuracy": 0.66
+      }
+    },
+    "per_digit_recall": {
+      "0": 1.0,
+      "1": 0.5,
+      "2": 1.0,
+      "3": 1.0,
+      "4": 0.9,
+      "5": 0.8,
+      "6": 0.7,
+      "7": 0.0,
+      "8": 0.9,
+      "9": 0.1
+    },
+    "confusion_matrix": [
+      [
+        10,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        5,
+        0,
+        0,
+        3,
+        0,
+        0,
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        10,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        10,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        9,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        2,
+        0,
+        8,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        7,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        3,
+        5,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        9,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        5,
+        0,
+        0,
+        0,
+        0,
+        4,
+        1
+      ]
+    ],
+    "top_confusions": [
+      {
+        "true": 7,
+        "pred": 3,
+        "count": 5
+      },
+      {
+        "true": 9,
+        "pred": 3,
+        "count": 5
+      },
+      {
+        "true": 9,
+        "pred": 8,
+        "count": 4
+      },
+      {
+        "true": 1,
+        "pred": 4,
+        "count": 3
+      },
+      {
+        "true": 7,
+        "pred": 2,
+        "count": 3
+      },
+      {
+        "true": 5,
+        "pred": 3,
+        "count": 2
+      },
+      {
+        "true": 6,
+        "pred": 5,
+        "count": 2
+      },
+      {
+        "true": 7,
+        "pred": 8,
+        "count": 2
+      },
+      {
+        "true": 1,
+        "pred": 7,
+        "count": 1
+      },
+      {
+        "true": 1,
+        "pred": 8,
+        "count": 1
+      }
+    ],
+    "misclassified": [
+      {
+        "file": "1_a_01.png",
+        "author": "a",
+        "true": 1,
+        "pred": 4,
+        "confidence": 0.99754,
+        "is_confident": true
+      },
+      {
+        "file": "1_a_03.png",
+        "author": "a",
+        "true": 1,
+        "pred": 4,
+        "confidence": 0.922802,
+        "is_confident": true
+      },
+      {
+        "file": "1_a_04.png",
+        "author": "a",
+        "true": 1,
+        "pred": 8,
+        "confidence": 0.847021,
+        "is_confident": true
+      },
+      {
+        "file": "1_a_05.png",
+        "author": "a",
+        "true": 1,
+        "pred": 4,
+        "confidence": 0.738113,
+        "is_confident": true
+      },
+      {
+        "file": "1_b_05.png",
+        "author": "b",
+        "true": 1,
+        "pred": 7,
+        "confidence": 0.460101,
+        "is_confident": false
+      },
+      {
+        "file": "4_a_05.png",
+        "author": "a",
+        "true": 4,
+        "pred": 6,
+        "confidence": 0.544647,
+        "is_confident": false
+      },
+      {
+        "file": "5_b_04.png",
+        "author": "b",
+        "true": 5,
+        "pred": 3,
+        "confidence": 0.797051,
+        "is_confident": true
+      },
+      {
+        "file": "5_b_05.png",
+        "author": "b",
+        "true": 5,
+        "pred": 3,
+        "confidence": 0.720963,
+        "is_confident": true
+      },
+      {
+        "file": "6_b_02.png",
+        "author": "b",
+        "true": 6,
+        "pred": 5,
+        "confidence": 0.823111,
+        "is_confident": true
+      },
+      {
+        "file": "6_b_04.png",
+        "author": "b",
+        "true": 6,
+        "pred": 5,
+        "confidence": 0.991058,
+        "is_confident": true
+      },
+      {
+        "file": "6_b_05.png",
+        "author": "b",
+        "true": 6,
+        "pred": 8,
+        "confidence": 0.558292,
+        "is_confident": false
+      },
+      {
+        "file": "7_a_01.png",
+        "author": "a",
+        "true": 7,
+        "pred": 3,
+        "confidence": 0.758707,
+        "is_confident": true
+      },
+      {
+        "file": "7_a_02.png",
+        "author": "a",
+        "true": 7,
+        "pred": 3,
+        "confidence": 0.797967,
+        "is_confident": true
+      },
+      {
+        "file": "7_a_03.png",
+        "author": "a",
+        "true": 7,
+        "pred": 8,
+        "confidence": 0.986549,
+        "is_confident": true
+      },
+      {
+        "file": "7_a_04.png",
+        "author": "a",
+        "true": 7,
+        "pred": 3,
+        "confidence": 0.877755,
+        "is_confident": true
+      },
+      {
+        "file": "7_a_05.png",
+        "author": "a",
+        "true": 7,
+        "pred": 3,
+        "confidence": 0.973123,
+        "is_confident": true
+      },
+      {
+        "file": "7_b_01.png",
+        "author": "b",
+        "true": 7,
+        "pred": 2,
+        "confidence": 0.66436,
+        "is_confident": true
+      },
+      {
+        "file": "7_b_02.png",
+        "author": "b",
+        "true": 7,
+        "pred": 2,
+        "confidence": 0.770262,
+        "is_confident": true
+      },
+      {
+        "file": "7_b_03.png",
+        "author": "b",
+        "true": 7,
+        "pred": 3,
+        "confidence": 0.474365,
+        "is_confident": false
+      },
+      {
+        "file": "7_b_04.png",
+        "author": "b",
+        "true": 7,
+        "pred": 8,
+        "confidence": 0.705846,
+        "is_confident": true
+      },
+      {
+        "file": "7_b_05.png",
+        "author": "b",
+        "true": 7,
+        "pred": 2,
+        "confidence": 0.627034,
+        "is_confident": true
+      },
+      {
+        "file": "8_b_03.png",
+        "author": "b",
+        "true": 8,
+        "pred": 5,
+        "confidence": 0.68478,
+        "is_confident": true
+      },
+      {
+        "file": "9_a_01.png",
+        "author": "a",
+        "true": 9,
+        "pred": 8,
+        "confidence": 0.770742,
+        "is_confident": true
+      },
+      {
+        "file": "9_a_02.png",
+        "author": "a",
+        "true": 9,
+        "pred": 3,
+        "confidence": 0.886025,
+        "is_confident": true
+      },
+      {
+        "file": "9_a_04.png",
+        "author": "a",
+        "true": 9,
+        "pred": 8,
+        "confidence": 0.869524,
+        "is_confident": true
+      },
+      {
+        "file": "9_a_05.png",
+        "author": "a",
+        "true": 9,
+        "pred": 3,
+        "confidence": 0.525831,
+        "is_confident": false
+      },
+      {
+        "file": "9_b_01.png",
+        "author": "b",
+        "true": 9,
+        "pred": 3,
+        "confidence": 0.581887,
+        "is_confident": false
+      },
+      {
+        "file": "9_b_02.png",
+        "author": "b",
+        "true": 9,
+        "pred": 8,
+        "confidence": 0.663346,
+        "is_confident": true
+      },
+      {
+        "file": "9_b_03.png",
+        "author": "b",
+        "true": 9,
+        "pred": 3,
+        "confidence": 0.709274,
+        "is_confident": true
+      },
+      {
+        "file": "9_b_04.png",
+        "author": "b",
+        "true": 9,
+        "pred": 8,
+        "confidence": 0.323332,
+        "is_confident": false
+      },
+      {
+        "file": "9_b_05.png",
+        "author": "b",
+        "true": 9,
+        "pred": 3,
+        "confidence": 0.773011,
+        "is_confident": true
+      }
+    ],
+    "confusion_table": " T\\P  0  1  2  3  4  5  6  7  8  9\n  0  10  0  0  0  0  0  0  0  0  0\n  1   0  5  0  0  3  0  0  1  1  0\n  2   0  0 10  0  0  0  0  0  0  0\n  3   0  0  0 10  0  0  0  0  0  0\n  4   0  0  0  0  9  0  1  0  0  0\n  5   0  0  0  2  0  8  0  0  0  0\n  6   0  0  0  0  0  2  7  0  1  0\n  7   0  0  3  5  0  0  0  0  2  0\n  8   0  0  0  0  0  1  0  0  9  0\n  9   0  0  0  5  0  0  0  0  4  1"
+  },
+  "accuracy_delta": 0.18
+}
