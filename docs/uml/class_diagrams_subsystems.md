@@ -302,6 +302,16 @@ classDiagram
         +t() int
         +step(params) None
     }
+    class RMSprop {
+        <<extension>>
+        -_rho: float
+        -_eps: float
+        -_sq_avg: dict~int, ndarray~
+        +rho() float
+        +eps() float
+        +sq_avg() dict~int, ndarray~
+        +step(params) None
+    }
     class OptimizerFactory {
         -_registry: dict~str, type~
         +register(name)$ Callable
@@ -310,6 +320,7 @@ classDiagram
     }
     IOptimizer <|.. SGD
     IOptimizer <|.. Adam
+    IOptimizer <|.. RMSprop
     OptimizerFactory ..> IOptimizer
 
     class TrainingHistory {
@@ -360,6 +371,21 @@ classDiagram
         +on_train_begin(logs) None
         +on_epoch_end(epoch, logs) None
     }
+    class CsvLoggerCallback {
+        <<extension>>
+        -_filepath: Path
+        -_append: bool
+        -_fieldnames: list~str~
+        -_rows_written: int
+        -_logger: Logger
+        +filepath() Path
+        +append() bool
+        +fieldnames() list~str~
+        +rows_written() int
+        +on_train_begin(logs) None
+        +on_epoch_end(epoch, logs) None
+        +on_train_end(logs) None
+    }
     class Trainer {
         -_model: Layer
         -_loss: ILossFunction
@@ -376,6 +402,7 @@ classDiagram
     ICallback <|.. LoggingCallback
     ICallback <|.. EarlyStopping
     ICallback <|.. CheckpointCallback
+    ICallback <|.. CsvLoggerCallback
     Trainer *-- TrainingHistory
     Trainer o-- ICallback
     Trainer o-- IOptimizer
