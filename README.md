@@ -12,10 +12,10 @@ Dự án Bài tập lớn môn **Lập trình Hướng đối tượng (LTHĐT)*
   3. **Lõi (Core & Domain):** `nnlib.layers`, `nnlib.losses`, `nnlib.initializers`, `nnlib.models`, `nnlib.optim`, `nnlib.training`, `digitapp.data`, `digitapp.metrics`, `digitapp.predictor`.
   4. **Hạ tầng (Infrastructure):** `nnlib.io` (`NpzModelRepository`), `digitapp.config` (`AppConfig`), `digitapp.common.paths` (`resource_path`, `writable_path`), tệp cấu hình `config/config.json` và mô hình `models/`.
 - **4 Design Pattern chính:**
-  - **Composite** (`Layer`, `Dense`, `Activation`, `Dropout`, `Sequential`).
-  - **Factory** (`LayerFactory`, `OptimizerFactory` dùng registry + decorator).
-  - **Strategy** (`Trainer` kết hợp `IOptimizer` — `SGD`, `Adam` — và `ILossFunction` — `MSELoss`, `CrossEntropyLoss`).
-  - **Observer** (`Trainer` phát sự kiện tới `ICallback` — `LoggingCallback`, `EarlyStopping`, `CheckpointCallback`).
+  - **Composite** (`Layer`, `Dense`, `Activation`, `Dropout`, `Flatten`, `Sequential`).
+  - **Factory** (`LayerFactory`, `OptimizerFactory` dùng registry + decorator; hỗ trợ tự đăng ký lớp mở rộng `LeakyReLU`, `RMSprop`).
+  - **Strategy** (`Trainer` kết hợp `IOptimizer` — `SGD`, `Adam`, `RMSprop` — và `ILossFunction` — `MSELoss`, `CrossEntropyLoss`).
+  - **Observer** (`Trainer` phát sự kiện tới `ICallback` — `LoggingCallback`, `EarlyStopping`, `CheckpointCallback`, `CsvLoggerCallback`).
 - **Quy tắc nghiệp vụ:** Cài đặt đủ 12 quy tắc `R1–R12` (gắn chú thích `# Rule Rn` trong mã nguồn) cùng hệ ngoại lệ thống nhất `NNError` / `AppError`.
 
 ---
@@ -115,17 +115,18 @@ Khi khởi chạy `python -m digitapp.gui` (hoặc tệp thực thi `digitapp_gu
 
 ## 5. Kiểm thử & Chuẩn mã nguồn
 
-Chạy toàn bộ bộ kiểm thử tự động (hoạt động hoàn toàn offline qua `tests/fixtures/` và `tests/fakes/`):
+Chạy toàn bộ bộ kiểm thử tự động (hoạt động hoàn toàn offline qua `tests/fixtures/` và `tests/fakes/`, gồm kiểm thử đơn vị `T01–T24`, tích hợp `I1/I2`, đồng bộ UML và mở rộng; hiện **300 test pass**):
 
 ```powershell
 pytest -v
 ```
 
-Kiểm tra quy chuẩn mã nguồn bằng `ruff` và `black`:
+Kiểm tra quy chuẩn mã nguồn bằng `ruff`, `black` và thống kê đóng góp Git (đã chuẩn hóa tên tác giả qua `.mailmap`):
 
 ```powershell
 ruff check .
 black --check .
+git shortlog -sn
 ```
 
 ---
@@ -156,8 +157,8 @@ mlp-from-scratch-oop/
 ├── data/
 │   └── raw/                        # Chứa dữ liệu MNIST IDX (không commit)
 ├── docs/
-│   ├── report/                     # Kết quả thực nghiệm E1–E5 (và E6 trên nhánh E6)
-│   └── uml/                        # Sơ đồ lớp UML & sơ đồ tuần tự
+│   ├── report/                     # Kết quả thực nghiệm E1–E5 và E6 (JSON/Markdown)
+│   └── uml/                        # Sơ đồ lớp UML (46/66 lớp) & 4 sơ đồ tuần tự (A + B)
 ├── models/
 │   ├── mnist_mlp.json              # Cấu trúc mô hình MLP đã huấn luyện
 │   └── mnist_mlp.npz               # Trọng số mô hình (đạt 98.04% trên tập test)
@@ -167,6 +168,7 @@ mlp-from-scratch-oop/
 │   ├── download_mnist.py           # Tải bộ dữ liệu MNIST IDX an toàn
 │   ├── make_idx_sample.py          # Tạo tệp IDX mẫu 10 ảnh cho test offline
 │   ├── make_mnist_tiny.py          # Tạo tập mnist_tiny.npz (200 ảnh)
+│   ├── run_experiment_e6.py        # Chạy thực nghiệm E6 trên 100 ảnh vẽ tay
 │   ├── run_experiments.py          # Chạy thực nghiệm siêu tham số E1–E5
 │   └── verify_mnist_subset.py      # Kiểm tra đọc và thống kê tập dữ liệu MNIST
 ├── src/
@@ -175,12 +177,12 @@ mlp-from-scratch-oop/
 │   │   ├── gradcheck.py            # Kiểm tra gradient sai phân trung tâm
 │   │   ├── tensor.py               # Tensor và Parameter
 │   │   ├── initializers/           # IInitializer, He, Xavier, Zeros
-│   │   ├── layers/                 # Layer, Dense, Activations, Dropout, Sequential, Factory
+│   │   ├── layers/                 # Layer, Dense, Activations, Dropout, Flatten, LeakyReLU, Sequential, Factory
 │   │   ├── losses/                 # ILossFunction, MSELoss, CrossEntropyLoss
 │   │   ├── models/                 # ModelBuilder, IModelRepository
 │   │   ├── io/                     # NpzModelRepository
-│   │   ├── optim/                  # IOptimizer, SGD, Adam, OptimizerFactory
-│   │   └── training/               # Trainer, TrainingHistory, ICallback, Callbacks
+│   │   ├── optim/                  # IOptimizer, SGD, Adam, RMSprop, OptimizerFactory
+│   │   └── training/               # Trainer, TrainingHistory, ICallback, Callbacks, CsvLoggerCallback
 │   └── digitapp/                   # Phân hệ ứng dụng nhận diện chữ số
 │       ├── exceptions.py           # AppError, DataFormatError, EmptyCanvasError
 │       ├── common/paths.py         # resource_path() và writable_path()
@@ -193,9 +195,10 @@ mlp-from-scratch-oop/
 │       └── gui/                    # Giao diện Tkinter theo mẫu MVP
 ├── tests/
 │   ├── fakes/                      # FakeLayer, FakeLoss, FakeSequential
-│   ├── fixtures/                   # mnist_tiny.npz, idx_sample/, drawn_digits/
+│   ├── fixtures/                   # mnist_tiny.npz, idx_sample/, drawn_digits/ (100 ảnh a + b)
 │   ├── integration/                # Kiểm thử tích hợp (I1, I2, XOR, MNIST smoke)
-│   └── unit/                       # Kiểm thử đơn vị (T01–T24, kiến trúc, mở rộng)
+│   └── unit/                       # Kiểm thử đơn vị (T01–T24, kiến trúc, đồng bộ UML, mở rộng)
+├── .mailmap                        # Chuẩn hóa định danh tác giả cho git shortlog
 ├── CONTRIBUTING.md                 # Quy ước lập trình, Git và 5 interface hợp đồng
 ├── pyproject.toml                  # Cấu hình pytest, ruff, black
 ├── requirements.txt                # Danh sách thư viện phụ thuộc
@@ -204,20 +207,23 @@ mlp-from-scratch-oop/
 
 ---
 
-## 8. Tóm tắt kết quả thực nghiệm (E1–E5)
+## 8. Tóm tắt kết quả thực nghiệm (E1–E6)
 
 Mô hình kiến trúc mục tiêu `784 → 128 (ReLU, Dropout 0.2) → 64 (ReLU) → 10 (Softmax)`:
 - **Mô hình baseline lưu trong `models/mnist_mlp`:** Đạt **98.04%** trên tập kiểm thử MNIST (10.000 ảnh).
-- **Bảng kết quả thực nghiệm siêu tham số** (chi tiết xem [experiments_summary.md](docs/report/experiments_summary.md)):
+- **Bảng kết quả thực nghiệm siêu tham số E1–E5** (chi tiết xem [experiments_summary.md](docs/report/experiments_summary.md)):
   - **E1 (Baseline chuẩn, Adam `lr=1e-3`, 15 epochs):** Test accuracy **97.72%**, vượt mốc 95% val sau 2 epoch.
   - **E2 (So sánh Optimizer):** `Adam` (**97.72%**, epoch 2 đạt ≥ 95%), `SGD + momentum=0.9` (**97.53%**, epoch 1 đạt ≥ 95%), `SGD` thường (**97.43%**, epoch 4 đạt ≥ 95%).
   - **E3 (Dropout):** `0.0` (test **97.86%**, gap +2.01%), `0.2` (test **97.72%**, gap +0.66%), `0.5` (test **97.16%**, gap -1.53%).
   - **E4 (Độ sâu mạng):** 1 lớp ẩn `784-128-10` (**97.96%**, 0.84 s/epoch) vs 2 lớp ẩn `784-128-64-10` (**97.72%**, 1.00 s/epoch).
   - **E5 (Learning rate Adam):** `1e-2` (**96.84%**), `1e-3` (**97.72%**), `1e-4` (**96.33%**).
+- **Thực nghiệm E6 trên 100 ảnh vẽ tay tự thu thập (`a`: 50, `b`: 50)** (chi tiết xem [e6_drawn_digits_summary.md](docs/report/e6_drawn_digits_summary.md)):
+  - Có dịch tâm khối lượng (`center_by_mass=True`, Rule R10): **87.00%** (87/100; nhóm tự tin ≥ 0.60 đạt **90.43%**).
+  - Không dịch tâm khối lượng (`center_by_mass=False`): **69.00%** (69/100) — chênh lệch **+18.00%**, chứng minh bước căn tâm khối lượng quyết định độ chính xác khi nhận diện nét vẽ tay.
 
 ---
 
 ## 9. Tác giả & Phân công
 
-- **Trần Tuấn Anh (Người A):** Phân hệ lõi `nnlib` (`Tensor`, `Parameter`, `Layer`, `Dense`, `Activation`, `Dropout`, `Sequential`, `LayerFactory`, `ModelBuilder`, `ILossFunction`, `NpzModelRepository`, `GradientChecker`), `ModelController` (UC1–UC4), kiểm thử tích hợp I1/I2, thực nghiệm E1–E5, sơ đồ UML và 2 sơ đồ tuần tự phân hệ A.
-- **Nguyễn Minh Hà (Người B):** Phân hệ tối ưu, huấn luyện và ứng dụng (`IOptimizer`, `SGD`, `Adam`, `OptimizerFactory`, `Trainer`, `ICallback`, `EarlyStopping`, `MnistDataset`, `DataLoader`, `DigitPreprocessor`, `Metrics`, `AppConfig`, `Predictor`, `Train/Evaluate/RecognitionController`, CLI, GUI MVP), thực nghiệm E6, 2 sơ đồ tuần tự phân hệ B, đóng gói PyInstaller và `README.md`.
+- **Trần Tuấn Anh (Người A):** Phân hệ lõi `nnlib` (`Tensor`, `Parameter`, `Layer`, `Dense`, `Activation`, `Dropout`, `Sequential`, `LayerFactory`, `ModelBuilder`, `ILossFunction`, `NpzModelRepository`, `GradientChecker`), bài mở rộng (`LeakyReLU`, `Flatten`), `ModelController` (UC1–UC4), 50 ảnh vẽ tay (`a`), kiểm thử tích hợp I1/I2, thực nghiệm E1–E5, sơ đồ lớp UML (tổng thể + phân hệ) và 2 sơ đồ tuần tự phân hệ A.
+- **Nguyễn Minh Hà (Người B):** Phân hệ tối ưu, huấn luyện và ứng dụng (`IOptimizer`, `SGD`, `Adam`, `OptimizerFactory`, `Trainer`, `ICallback`, `EarlyStopping`, `MnistDataset`, `DataLoader`, `DigitPreprocessor`, `Metrics`, `AppConfig`, `Predictor`, `Train/Evaluate/RecognitionController`, CLI, GUI MVP), bài mở rộng (`RMSprop`, `CsvLoggerCallback`), 50 ảnh vẽ tay (`b`), thực nghiệm E6, 2 sơ đồ tuần tự phân hệ B, đóng gói PyInstaller và `README.md`.
