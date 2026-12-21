@@ -1,0 +1,209 @@
+\documentclass[tikz,border=8pt]{standalone}
+\input{uml_style}
+
+\begin{document}
+\begin{tikzpicture}[
+  clsI/.style={rectangle, draw=pkgIbdr, thick, fill=pkgI, rounded corners=2pt, font=\scriptsize\sffamily, align=center, minimum width=2.2cm, minimum height=0.72cm, inner xsep=3.5pt, inner ysep=2.8pt},
+  clsAbs/.style={rectangle, draw=hustblue, very thick, fill=pkgA, rounded corners=2pt, font=\scriptsize\sffamily, align=center, minimum width=2.2cm, minimum height=0.72cm, inner xsep=3.5pt, inner ysep=2.8pt},
+  clsC/.style={rectangle, draw=pkgAbdr!85, thick, fill=white, rounded corners=2pt, font=\scriptsize\sffamily, align=center, minimum width=2.15cm, minimum height=0.70cm, inner xsep=3.5pt, inner ysep=2.8pt},
+  clsE/.style={rectangle, draw=pkgEbdr, thick, fill=pkgE, rounded corners=2pt, font=\scriptsize\sffamily, align=center, minimum width=2.2cm, minimum height=0.70cm, inner xsep=3.5pt, inner ysep=2.8pt},
+  clsH/.style={rectangle, draw=pkgPbdr, thick, fill=pkgP, rounded corners=2pt, font=\scriptsize\sffamily, align=center, minimum width=2.9cm, minimum height=0.72cm, inner xsep=4pt, inner ysep=2.8pt},
+  band/.style={dashed, rounded corners=4.5pt, semithick},
+  clstr/.style={dotted, rounded corners=3.5pt, semithick, draw=pkgGbdr!80, fill=gray!4},
+  wire/.style={semithick}
+]
+
+  % Title
+  \node[font=\large\sffamily\bfseries, text=hustblue!95!black] at (12.2, 13.70)
+    {Sơ đồ lớp UML tổng thể --- 46 lớp/interface trọng tâm (4 tầng, 3 cụm chức năng, 5 quan hệ UML)};
+
+  %% ==========================================================================
+  %% TANG 1: GIAO DIEN (y = 11.20 .. 13.16)
+  %% ==========================================================================
+  \draw[band, draw=hustred!65, fill=red!2] (0, 11.20) rectangle (24.4, 13.16);
+  \node[font=\scriptsize\sffamily\bfseries, text=hustred!85!black, anchor=north west] at (0.25, 13.04)
+    {TẦNG 1: GIAO DIỆN (\texttt{digitapp.cli}, \texttt{digitapp.gui}) --- Chỉ gọi xuống Tầng 2 Controller [I2]};
+
+  \node[clsC, minimum width=2.4cm] (cli)   at (2.6, 11.78) {\textbf{CliApp}\\{\tiny\texttt{+run(argv)}}};
+  \node[clsC, minimum width=3.1cm] (app)   at (8.2, 11.78) {\textbf{DigitRecognizerApp}\\{\tiny\texttt{+build(), +run()}}};
+  \node[clsC, minimum width=3.2cm] (pres)  at (13.1, 11.78) {\textbf{RecognitionPresenter}\\{\tiny\texttt{+on\_predict\_drawing()}}};
+  \node[clsI, minimum width=2.8cm] (iview) at (17.7, 11.78) {\guillemotleft interface\guillemotright\\\textbf{IRecognitionView}};
+  \node[clsC, minimum width=3.0cm] (view)  at (22.0, 11.78) {\textbf{DrawingCanvasView}\\{\tiny\texttt{+draw\_stroke()}}};
+
+  %% ==========================================================================
+  %% TANG 2: CONTROLLERS (y = 8.95 .. 10.52)
+  %% ==========================================================================
+  \draw[band, draw=hustblue!65, fill=blue!2] (0, 8.95) rectangle (24.4, 10.52);
+  \node[font=\scriptsize\sffamily\bfseries, text=hustblue!90!black, anchor=north west] at (0.25, 10.40)
+    {TẦNG 2: ỨNG DỤNG / CONTROLLERS (\texttt{digitapp.controllers}) --- Điều phối 8 Use Case (UC1--UC8)};
+
+  \node[clsC, minimum width=3.8cm] (mc) at (3.2,  9.48) {\textbf{ModelController}\\{\tiny\texttt{build, forward, gradcheck, save/load}}};
+  \node[clsC, minimum width=3.1cm] (tc) at (11.8, 9.48) {\textbf{TrainController}\\{\tiny\texttt{+train(cfg, overrides)}}};
+  \node[clsC, minimum width=3.1cm] (ec) at (16.6, 9.48) {\textbf{EvaluateController}\\{\tiny\texttt{+evaluate(model, data)}}};
+  \node[clsC, minimum width=3.3cm] (rc) at (21.4, 9.48) {\textbf{RecognitionController}\\{\tiny\texttt{+recognize\_drawing/file()}}};
+
+  %% ==========================================================================
+  %% TANG 3: LOI NGHIEP VU — 3 CUM CHUC NANG UML (y = 2.05 .. 8.50)
+  %% ==========================================================================
+  % Cum 1: Mo hinh MLP
+  \draw[clstr] (0.60, 2.05) rectangle (11.42, 8.50);
+  \node[font=\tiny\sffamily\bfseries, text=hustblue!90!black, anchor=north west] at (0.78, 8.40)
+    {CỤM 1: LÕI MÔ HÌNH MLP (\texttt{nnlib.tensor, layers, initializers, losses, gradcheck, models})};
+
+  % Row 1 (y = 7.50)
+  \node[clsI, minimum width=2.2cm] (iloss) at (1.95,  7.50) {\guillemotleft interface\guillemotright\\\textbf{ILossFunction}};
+  \node[clsI, minimum width=2.2cm] (iinit) at (4.65,  7.50) {\guillemotleft interface\guillemotright\\\textbf{IInitializer}};
+  \node[clsC, minimum width=2.1cm] (tens)  at (7.35,  7.50) {\textbf{Tensor}\\{\tiny\texttt{check\_shape()}}};
+  \node[clsC, minimum width=2.2cm] (param) at (10.05, 7.50) {\textbf{Parameter}\\{\tiny\texttt{grad, zero\_grad()}}};
+
+  % Row 2 (y = 6.00)
+  \node[clsC, minimum width=2.2cm]   (gc)   at (1.95,  6.00) {\textbf{GradientChecker}\\{\tiny\texttt{float64}}};
+  \node[clsC, minimum width=2.2cm]   (mb)   at (4.65,  6.00) {\textbf{ModelBuilder}\\{\tiny\texttt{+add(), +build()}}};
+  \node[clsC, minimum width=2.2cm]   (lfac) at (7.35,  6.00) {\textbf{LayerFactory}\\{\tiny\texttt{+create/register}}};
+  \node[clsAbs, minimum width=2.2cm] (lay)  at (10.05, 6.00) {\guillemotleft abstract\guillemotright\\\textbf{Layer}};
+
+  % Row 3 (y = 4.15) — 5 lop con cua Layer (Flat sua ke thua dung Layer)
+  \node[clsC, minimum width=1.60cm]   (flat)  at (1.58,  4.15) {\textbf{Flatten}\\{\tiny (ext)}};
+  \node[clsC, minimum width=1.80cm]   (seq)   at (3.52,  4.15) {\textbf{Sequential}\\{\tiny (Composite)}};
+  \node[clsC, minimum width=1.85cm]   (dense) at (6.08,  4.15) {\textbf{Dense}\\{\tiny\texttt{W, b}}};
+  \node[clsAbs, minimum width=1.95cm] (act)   at (8.18,  4.15) {\guillemotleft abstract\guillemotright\\\textbf{Activation}};
+  \node[clsC, minimum width=1.70cm]   (drop)  at (10.22, 4.15) {\textbf{Dropout}\\{\tiny\texttt{rate, mask}}};
+
+  % Row 4 (y = 2.82)
+  \node[clsC, minimum width=4.2cm] (acts) at (8.18, 2.82) {\textbf{ReLU, Sigmoid, Tanh,}\\\textbf{Softmax, LeakyReLU}};
+
+  % Cum 2: Huan luyen (Strategy & Observer)
+  \draw[clstr] (12.00, 2.05) rectangle (17.65, 8.50);
+  \node[font=\tiny\sffamily\bfseries, text=hustblue!90!black, anchor=north west] at (12.18, 8.40)
+    {CỤM 2: HUẤN LUYỆN (\texttt{nnlib.optim, training})};
+
+  \node[clsI, minimum width=2.3cm] (iopt) at (13.35, 7.50) {\guillemotleft interface\guillemotright\\\textbf{IOptimizer}};
+  \node[clsC, minimum width=2.5cm] (opts) at (16.20, 7.50) {\textbf{SGD, Adam, RMSprop}\\{\tiny + \texttt{OptimizerFactory}}};
+  \node[clsC, minimum width=2.3cm] (tr)   at (13.35, 6.00) {\textbf{Trainer}\\{\tiny\texttt{+fit(), +evaluate()}}};
+  \node[clsC, minimum width=2.3cm] (hist) at (16.20, 6.00) {\textbf{TrainingHistory}\\{\tiny\texttt{+record()}}};
+  \node[clsI, minimum width=2.5cm] (icb)  at (14.80, 4.40) {\guillemotleft interface\guillemotright\\\textbf{ICallback}};
+  \node[clsC, minimum width=4.3cm] (cbs)  at (14.80, 2.85) {\textbf{Logging, EarlyStopping,}\\\textbf{Checkpoint, CsvLogger}};
+
+  % Cum 3: Du lieu, Du doan & Cay Ngoai le
+  \draw[clstr] (18.22, 2.05) rectangle (23.82, 8.50);
+  \node[font=\tiny\sffamily\bfseries, text=hustblue!90!black, anchor=north west] at (18.40, 8.40)
+    {CỤM 3: DỮ LIỆU, DỰ ĐOÁN \& NGOẠI LỆ};
+
+  \node[clsI, minimum width=2.3cm] (ids)    at (19.62, 7.50) {\guillemotleft interface\guillemotright\\\textbf{IDataset}};
+  \node[clsI, minimum width=2.3cm] (itrf)   at (22.45, 7.50) {\guillemotleft interface\guillemotright\\\textbf{ITransform}};
+  \node[clsC, minimum width=2.4cm] (mnist)  at (19.62, 6.00) {\textbf{MnistDataset}\\{\tiny + \texttt{DataLoader}}};
+  \node[clsC, minimum width=2.4cm] (prep)   at (22.45, 6.00) {\textbf{DigitPreprocessor}\\{\tiny [R10, R12]}};
+  \node[clsC, minimum width=4.1cm] (pred)   at (21.04, 4.40) {\textbf{Predictor + ConfusionMatrix}\\{\tiny [R11] / \texttt{Prediction}}};
+  \node[clsE, minimum width=2.2cm] (nnerr)  at (19.62, 2.85) {\textbf{NNError}\\{\tiny (4 lớp con)}};
+  \node[clsE, minimum width=2.2cm] (apperr) at (22.45, 2.85) {\textbf{AppError}\\{\tiny (2 lớp con)}};
+
+  %% ==========================================================================
+  %% TANG 4: HA TANG (y = 0.14 .. 1.62)
+  %% ==========================================================================
+  \draw[band, draw=pkgPbdr!75, fill=pkgP!30] (0, 0.14) rectangle (24.4, 1.62);
+  \node[font=\scriptsize\sffamily\bfseries, text=pkgPbdr, anchor=north west] at (0.25, 1.52)
+    {TẦNG 4: HẠ TẦNG \& LƯU TRỮ (\texttt{nnlib.io}, \texttt{config}, \texttt{common})};
+
+  \node[clsI, minimum width=3.0cm] (irepo) at (3.2,  0.66) {\guillemotleft interface\guillemotright\\\textbf{IModelRepository}};
+  \node[clsH, minimum width=3.4cm] (repo)  at (8.6,  0.66) {\textbf{NpzModelRepository}\\{\tiny\texttt{.json + .npz} nguyên tử [R6]}};
+  \node[clsH, minimum width=3.2cm] (cfg)   at (15.4, 0.66) {\textbf{AppConfig}\\{\tiny\texttt{config/config.json}}};
+  \node[clsH, minimum width=3.0cm] (paths) at (21.2, 0.66) {\textbf{paths.py}\\{\tiny\texttt{resource/writable\_path}}};
+
+  %% ==========================================================================
+  %% QUAN HE UML — DINH TUYEN VUONG GOC (KHONG CAT HOP, KHONG CHONG CHU)
+  %% ==========================================================================
+
+  % --- Noi bo Tang 1 (MVP) ---
+  \draw[comp] (app.east) -- (pres.west);
+  \draw[comp] (app.north) -- ++(0, 0.30) -| (view.north);
+  \draw[agg]  (pres.east) -- (iview.west);
+  \draw[rea]  (view.west) -- (iview.east);
+
+  % --- Tang 1 -> Tang 2 (Corridor y = 10.64 .. 11.02) ---
+  \draw[agg]  (cli.south) -- (2.6, 10.98) -| (21.0, 9.84);
+  \draw[wire, hustblue] (2.6, 10.98) -- (2.6, 9.84);
+  \draw[wire, hustblue] (11.8, 10.98) -- (11.8, 9.84);
+  \draw[wire, hustblue] (16.6, 10.98) -- (16.6, 9.84);
+  \draw[agg]  (app.south) -- (8.2, 10.80) -| (20.4, 9.84);
+  \draw[agg]  (pres.south) -- (13.1, 10.64) -| (21.7, 9.84);
+
+  % --- Noi bo Tang 2 ---
+  \draw[agg]  (tc.west) -- (mc.east);
+
+  % --- Noi bo Cum 1: Mo hinh MLP ---
+  \draw[inh]  (param.west) -- (tens.east);
+  \draw[dep]  (gc.north) -- (iloss.south);
+  \draw[dep]  (mb.east) -- (lfac.west);
+  \draw[dep]  (lfac.east) -- (lay.west);
+
+  % Generalization bus cua Layer (y = 5.02) — Flatten ke thua truc tiep Layer!
+  \draw[thick, draw=black!80] (1.58, 4.50) -- (1.58, 5.02) -- (10.22, 5.02) -- (10.22, 4.50);
+  \draw[thick, draw=black!80] (3.52, 4.50) -- (3.52, 5.02);
+  \draw[thick, draw=black!80] (6.08, 4.50) -- (6.08, 5.02);
+  \draw[thick, draw=black!80] (8.18, 4.50) -- (8.18, 5.02);
+  \draw[inh]  (10.05, 5.02) -- (lay.south);
+
+  % Activation subclasses
+  \draw[inh]  (acts.north) -- (act.south);
+
+  % Cum 1 internal orthogonal edges (khong cat hop)
+  \draw[agg]  (seq.south) -- (3.52, 2.24) -- (11.24, 2.24) |- (11.15, 5.82);
+  \draw[comp] (dense.north) -- (6.08, 5.24) -- (8.70, 5.24) |- (8.95, 7.36);
+  \draw[dep]  (dense.north west) -- (5.88, 5.44) -- (5.92, 6.72) -| (iinit.south east);
+  \draw[dep]  (mb.south) -- (4.65, 4.15) -- (seq.east);
+
+  % --- Noi bo Cum 2: Huan luyen ---
+  \draw[rea]  (opts.west) -- (iopt.east);
+  \draw[agg]  (tr.north) -- (iopt.south);
+  \draw[comp] (tr.east) -- (hist.west);
+  \draw[agg]  (tr.south) -- (13.35, 5.18) -| (icb.north);
+  \draw[rea]  (cbs.north) -- (icb.south);
+
+  % --- Lien ket ngang gon nhe giua Cum 1 <-> Cum 2 ---
+  \draw[dep]  (iopt.west) -- (param.east);
+  \draw[agg]  (tr.west) -- (lay.east);
+
+  % --- Noi bo Cum 3: Du lieu, Du doan & Cay Ngoai le ---
+  \draw[rea]  (mnist.north) -- (ids.south);
+  \draw[rea]  (prep.north) -- (itrf.south);
+  \draw[inh]  (apperr.west) -- (nnerr.east);
+
+  % --- Tang 2 -> Tang 3 (qua corridor sach) ---
+  \draw[agg]  (mc.south -| 1.95, 8.95) -- (iloss.north);
+  \draw[dep]  (mc.south -| 3.30, 8.95) -- (3.30, 6.78) -| (4.42, 6.35);
+  \draw[dep]  (tc.south -| 11.64, 8.95) -- (11.64, 6.20) -- (tr.west |- 0, 6.20);
+  \draw[dep]  (ec.south) -- (16.6, 8.72) -- (17.92, 8.72) |- (pred.west);
+  \draw[agg]  (rc.south -| 22.45, 8.95) -- (itrf.north);
+  \draw[agg]  (rc.south -| 21.04, 8.95) -- (pred.north);
+
+  % --- Tang 2 & Tang 3 -> Tang 4 (Hanh lang bien & khe ho) ---
+  \draw[agg]  (mc.west) -- (0.28, 9.48) |- node[rlbl, pos=0.25, left=1pt]{\tiny repo} (irepo.west);
+  \draw[rea]  (repo.west) -- (irepo.east);
+  \draw[dep]  (cfg.east) -- (paths.west);
+
+  % tc -> cfg (corridor C1-C2, tach khoi tc->tr)
+  \draw[dep]  (tc.south -| 11.82, 8.95) -- (11.82, 1.82) -| (14.80, 1.02);
+  % rc -> cfg (hanh lang phai x = 24.12)
+  \draw[dep]  (rc.east) -- (24.12, 9.48) |- (24.12, 1.82) -| (16.05, 1.02);
+
+  % repo -> mb, lfac (khe rong giua seq 4.42 va dense 5.15, tach 2 duong ngang)
+  \draw[dep]  (repo.north -| 8.45, 1.02) -- (8.45, 1.76) -- (4.72, 1.76) |- (mb.south -| 4.72, 5.65);
+  \draw[dep]  (repo.north -| 8.80, 1.02) -- (8.80, 1.90) -- (4.94, 1.90) -- (4.94, 5.44) -| (lfac.south);
+
+  % --- Thanh chu giai (5 quan he UML + mau stereotype) ---
+  \node[draw=gray!60, fill=white, rounded corners=2.5pt, font=\scriptsize\sffamily, align=center, inner xsep=8pt, inner ysep=4pt] at (12.2, -0.52)
+    {\textbf{5 quan hệ UML:} \quad
+     Kế thừa \tikz[baseline=-2.5pt]\draw[inh](0,0)--(0.75,0); \quad
+     Thực thi interface \tikz[baseline=-2.5pt]\draw[rea](0,0)--(0.75,0); \quad
+     Hợp thành \tikz[baseline=-2.5pt]\draw[comp](0,0)--(0.75,0); \quad
+     Kết tập \tikz[baseline=-2.5pt]\draw[agg](0,0)--(0.75,0); \quad
+     Phụ thuộc \tikz[baseline=-2.5pt]\draw[dep](0,0)--(0.75,0); \qquad
+     \textbf{Vai trò lớp:} \quad
+     \tikz[baseline=-2pt]\node[draw=pkgIbdr,fill=pkgI,minimum width=0.35cm,minimum height=0.22cm,inner sep=0]{}; \texttt{«interface»} \quad
+     \tikz[baseline=-2pt]\node[draw=hustblue,thick,fill=pkgA,minimum width=0.35cm,minimum height=0.22cm,inner sep=0]{}; \texttt{«abstract»} \quad
+     \tikz[baseline=-2pt]\node[draw=pkgAbdr!85,fill=white,minimum width=0.35cm,minimum height=0.22cm,inner sep=0]{}; Lớp cụ thể \quad
+     \tikz[baseline=-2pt]\node[draw=pkgEbdr,fill=pkgE,minimum width=0.35cm,minimum height=0.22cm,inner sep=0]{}; Ngoại lệ \quad
+     \tikz[baseline=-2pt]\node[draw=pkgPbdr,fill=pkgP,minimum width=0.35cm,minimum height=0.22cm,inner sep=0]{}; Hạ tầng};
+
+\end{tikzpicture}
+\end{document}

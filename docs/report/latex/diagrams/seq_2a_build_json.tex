@@ -1,0 +1,73 @@
+\documentclass[tikz,border=6pt]{standalone}
+\input{uml_style}
+
+\begin{document}
+\begin{tikzpicture}[yscale=0.76]
+  \def\xC{0.0}
+  \def\xMC{2.3}
+  \def\xCfg{4.6}
+  \def\xMB{7.0}
+  \def\xLF{9.6}
+  \def\xLay{12.1}
+  \def\xSeq{14.5}
+
+  \node[font=\small\sffamily\bfseries, text=hustblue!95!black] at (7.25, 1.85)
+    {Sơ đồ tuần tự (2A): Dựng mô hình từ \texttt{config/config.json} (UC1, Rule R5)};
+
+  \node[spartB] (hC)   at (\xC,   0.5) {Caller\\/ CLI};
+  \node[spart]  (hMC)  at (\xMC,  0.5) {Model\\Controller};
+  \node[spartI] (hCfg) at (\xCfg, 0.5) {AppConfig};
+  \node[spart]  (hMB)  at (\xMB,  0.5) {ModelBuilder};
+  \node[spart]  (hLF)  at (\xLF,  0.5) {LayerFactory};
+  \node[spart]  (hLay) at (\xLay, 0.5) {Dense/ReLU/\\Drop/Softmax};
+  \node[spart]  (hSeq) at (\xSeq, 0.5) {Sequential};
+
+  \foreach \x in {\xC,\xMC,\xCfg,\xMB,\xLF,\xLay,\xSeq} {
+    \draw[slife] (\x,-0.2) -- (\x,-14.3);
+  }
+
+  % Outer loop frame (drawn in background, tag drawn after activation bar!)
+  \draw[sframe] (\xMB-0.55,-4.45) rectangle (\xLay+1.35,-9.55);
+  % Inner loop frame
+  \draw[sframe] (\xMB-0.45,-10.85) rectangle (\xSeq+1.15,-12.40);
+
+  \fill[pkgA, draw=pkgAbdr, thin] (\xMB-0.12,-4.0) rectangle (\xMB+0.12,-13.0);
+  \fill[pkgA, draw=pkgAbdr, thin] (\xSeq-0.12,-10.35) rectangle (\xSeq+0.12,-12.55);
+
+  \draw[scall] (\xC,-0.8) -- node[smsg,above]{1. build\_model(``config/config.json'')} (\xMC,-0.8);
+  \draw[scall] (\xMC,-1.55) -- node[smsg,above]{2. AppConfig(path)} (\xCfg,-1.55);
+  \draw[scall] (\xMC,-2.2) -- node[smsg,above]{3. load() \& validate()} (\xCfg,-2.2);
+  \draw[scall] (\xMC,-2.9) -- node[smsg,above]{4. model\_layers} (\xCfg,-2.9);
+  \draw[sret]  (\xCfg,-3.45) -- node[smsg,above]{\tiny layers\_cfg (7 dict)} (\xMC,-3.45);
+  \draw[scall] (\xMC,-4.10) -- node[smsg,above]{5. from\_config(layers\_cfg)} (\xMB-0.12,-4.10);
+  \draw[scall] (\xMB+0.12,-5.45) -- node[smsg,above]{6. get\_layer\_class(type)} (\xLF,-5.45);
+  \draw[scall] (\xMB+0.12,-6.15) -- node[smsg,above]{7. create(type, **params)} (\xLF,-6.15);
+  \node[snote, anchor=north] at (\xLF,-6.45) {\_prepare\_kwargs()\\\_resolve\_initializer()};
+  \draw[scall] (\xLF,-7.55) -- node[smsg,above]{8. \_\_init\_\_(**kwargs)} (\xLay,-7.55);
+  \draw[sret]  (\xLay,-8.15) -- node[smsg,below]{layer\_instance} (\xLF,-8.15);
+  \draw[sret]  (\xLF,-8.65) -- node[smsg,above]{\tiny layer\_instance} (\xMB+0.12,-8.65);
+  \node[snote, anchor=north west] at (\xMB+0.25,-8.85) {\_validate\_and\_advance\_dim() \textbf{[Rule R5]}};
+
+  \draw[scall] (\xMB+0.12,-9.95) -- node[smsg,above]{9. build() [kiểm tra lại R5]} (\xMB+0.12,-9.95);
+  \draw[scall] (\xMB+0.12,-10.45) -- node[smsg,above]{10. Sequential(layers)} (\xSeq-0.12,-10.45);
+  \draw[scall] (\xSeq+0.12,-11.75) -- node[smsg,above]{11. add() \& \_contains\_layer()} (\xSeq+0.12,-11.75);
+  \draw[sret]  (\xSeq-0.12,-12.50) -- node[smsg,below]{model} (\xMB+0.12,-12.50);
+  \draw[sret]  (\xMB-0.12,-13.00) -- node[smsg,above]{\tiny model (Sequential)} (\xMC,-13.00);
+
+  \node[sftag] at (\xMB-0.55,-4.45) {loop: với mỗi layer\_cfg trong layers\_cfg};
+  \node[sftag] at (\xMB-0.45,-10.85) {loop: với mỗi layer};
+
+  \node[snote, anchor=west] at (\xMC+0.3,-13.50)
+    {\texttt{INFO model\_controller: UC1 build\_model thành công: 7 lớp, 6 tham số.}};
+  \draw[sret] (\xMC,-14.15) -- node[smsg,above]{12. model (Sequential)} (\xC,-14.15);
+
+  \node[spartB] at (\xC,  -14.75) {Caller};
+  \node[spart]  at (\xMC, -14.75) {ModelCtrl};
+  \node[spartI] at (\xCfg,-14.75) {AppConfig};
+  \node[spart]  at (\xMB, -14.75) {ModelBuilder};
+  \node[spart]  at (\xLF, -14.75) {LayerFactory};
+  \node[spart]  at (\xLay,-14.75) {Layers};
+  \node[spart]  at (\xSeq,-14.75) {Sequential};
+
+\end{tikzpicture}
+\end{document}

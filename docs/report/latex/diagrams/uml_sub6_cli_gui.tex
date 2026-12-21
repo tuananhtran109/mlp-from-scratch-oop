@@ -1,0 +1,103 @@
+\documentclass[tikz,border=6pt]{standalone}
+\input{uml_style}
+
+\begin{document}
+\begin{tikzpicture}[
+  boxB/.style={umlcls={pkgBbdr}, rectangle split part fill={pkgBbdr!20, white, white}},
+  boxI/.style={umlcls={pkgIbdr}, rectangle split part fill={pkgIbdr!18, white, white}},
+  boxG/.style={rectangle, draw=pkgGbdr, thick, dashed, fill=pkgG, rounded corners=1.2pt, font=\scriptsize\sffamily, inner xsep=4pt, inner ysep=3.5pt, align=center}
+]
+
+  \node[font=\small\sffamily\bfseries, text=hustblue!95!black] at (7.4, 6.80)
+    {Phân hệ 6: \texttt{digitapp.cli} (1) \& \texttt{digitapp.gui} (4) --- Giao diện CLI \& GUI theo mẫu MVP};
+
+  \node[boxB] (cli) at (1.5, 2.75) {
+    \textbf{CliApp}
+    \nodepart{second}
+    \texttt{-\_train\_controller: TrainCtrl}\\
+    \texttt{-\_evaluate\_controller: EvalCtrl}\\
+    \texttt{-\_recognition\_controller: RecCtrl}\\
+    \texttt{-\_parser: ArgumentParser}
+    \nodepart{third}
+    \texttt{+parser() / +train\_controller()}\\
+    \texttt{+evaluate / +recognition\_ctrl()}\\
+    \texttt{+run(argv): int}
+  };
+
+  \node[boxB] (app) at (7.3, 4.10) {
+    \textbf{DigitRecognizerApp}
+    \nodepart{second}
+    \texttt{-\_controller: RecognitionController}\\
+    \texttt{-\_config\_path, -\_model\_path: Path}\\
+    \texttt{-\_show\_dialogs: bool; -\_root: Tk}\\
+    \texttt{-\_view: DrawingCanvasView}\\
+    \texttt{-\_presenter: RecognitionPresenter}
+    \nodepart{third}
+    \texttt{+controller() / +view() / +presenter()}\\
+    \texttt{+build(withdraw): tuple}\\
+    \texttt{+run(auto\_close\_ms, withdraw): int}
+  };
+
+  \node[boxB] (pres) at (7.3, 0.25) {
+    \textbf{RecognitionPresenter} {\tiny(Presenter)}
+    \nodepart{second}
+    \texttt{-\_view: IRecognitionView}\\
+    \texttt{-\_controller: RecognitionController}\\
+    \texttt{-\_last\_result: RecognitionResult}\\
+    \texttt{-\_settings: dict}
+    \nodepart{third}
+    \texttt{+view() / +controller() / +last\_result()}\\
+    \texttt{+initialize(config, model\_path): bool}\\
+    \texttt{+on\_predict\_drawing(): None}\\
+    \texttt{+on\_predict\_file(image\_path): None}\\
+    \texttt{+on\_clear(): None}
+  };
+
+  \node[boxI] (iview) at (12.95, 4.10) {
+    \guillemotleft interface\guillemotright\\\textbf{IRecognitionView} {\tiny(View contract)}
+    \nodepart{second} \textit{(contract MVP)}
+    \nodepart{third}
+    \texttt{+get\_canvas\_image()*: Image}\\
+    \texttt{+clear\_canvas()*: None}\\
+    \texttt{+show\_result(result)*: None}\\
+    \texttt{+show\_warning(message)*: None}\\
+    \texttt{+show\_error(message)*: None}\\
+    \texttt{+set\_status(message)*: None}
+  };
+
+  \node[boxB] (view) at (12.95, 0.15) {
+    \textbf{DrawingCanvasView} {\tiny(Concrete View)}
+    \nodepart{second}
+    \texttt{-\_root: Misc; -\_canvas\_size: int}\\
+    \texttt{-\_brush\_width: int; -\_show\_dialogs}\\
+    \texttt{-\_image: Image; -\_draw: ImageDraw}\\
+    \texttt{-\_last\_point: tuple}\\
+    \texttt{-\_on\_predict/clear/open\_file}
+    \nodepart{third}
+    \texttt{+bind\_actions(pred, clr, open)}\\
+    \texttt{+draw\_stroke(x0, y0, x1, y1)}\\
+    \texttt{+get\_canvas\_image(): Image}\\
+    \texttt{+clear\_canvas() / +show\_result()}\\
+    \texttt{+show\_warning/error/set\_status()}
+  };
+
+  \node[boxG] (ctrls) at (1.5, -0.75) {\guillemotleft Tầng 2\guillemotright\\\textbf{Train / Evaluate /}\\\textbf{RecognitionController}};
+
+  % Relationships
+  \draw[agg] (cli.south) -- (ctrls.north);
+  \draw[comp] (app.south) -- node[rlbl,right]{\texttt{\_presenter}} (pres.north);
+  \draw[comp] (app.south east) -- node[rlbl,pos=0.25,above,sloped,fill=white,inner sep=1pt]{\tiny\texttt{\_view}} (view.north west);
+  \draw[agg] (pres.north east) -- node[rlbl,pos=0.72,below,sloped,fill=white,inner sep=1pt]{\tiny\texttt{\_view}} (iview.south west);
+  \draw[rea] (view.north) -- (iview.south);
+  \draw[agg] (pres.west) -- node[rlbl,above,fill=white,inner sep=1pt]{\tiny\_controller} (ctrls.east);
+  \draw[agg] (app.west) -- ++(-0.55,0) |- (ctrls.north east);
+
+  \begin{scope}[on background layer]
+    \draw[dashed, pkgBbdr!55, rounded corners=4pt, fill=pkgB!18] (-0.95, 1.05) rectangle (3.95, 6.30);
+    \node[font=\tiny\sffamily\bfseries, text=pkgBbdr, anchor=north west] at (-0.8, 6.20) {\texttt{digitapp.cli} (1)};
+    \draw[dashed, pkgBbdr!55, rounded corners=4pt, fill=pkgB!12] (4.35, -1.85) rectangle (15.35, 6.30);
+    \node[font=\tiny\sffamily\bfseries, text=pkgBbdr, anchor=north west] at (4.5, 6.20) {\texttt{digitapp.gui} --- MVP (4)};
+  \end{scope}
+
+\end{tikzpicture}
+\end{document}

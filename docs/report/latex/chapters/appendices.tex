@@ -1,0 +1,163 @@
+%% ============================================================================
+%% PHU LUC A, B, C, D
+%% ============================================================================
+\appendix
+\section{Cấu hình JSON, Metadata mô hình và điểm vào CLI}
+
+\begin{lstlisting}[caption={Tệp cấu hình tách rời mã nguồn \texttt{config/config.json} (4 khối cấu hình)}, label={lst:cfg}]
+{
+  "data": { "raw_dir": "data/raw", "val_ratio": 0.1, "seed": 42 },
+  "model": {
+    "layers": [
+      { "type": "dense",   "in_features": 784, "out_features": 128, "init": "he" },
+      { "type": "relu" },
+      { "type": "dropout", "rate": 0.2 },
+      { "type": "dense",   "in_features": 128, "out_features": 64,  "init": "he" },
+      { "type": "relu" },
+      { "type": "dense",   "in_features": 64,  "out_features": 10,  "init": "xavier" },
+      { "type": "softmax" }
+    ]
+  },
+  "training": {
+    "epochs": 15, "batch_size": 128, "loss": "cross_entropy",
+    "optimizer": { "name": "adam", "lr": 0.001 },
+    "early_stopping": { "patience": 3 }
+  },
+  "app": {
+    "model_path": "models/mnist_mlp", "confidence_threshold": 0.6,
+    "canvas_size": 280, "brush_width": 20, "log_dir": "logs"
+  }
+}
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Trích siêu dữ liệu thực tế trong \texttt{models/mnist\_mlp.json} (1\,794 B; đi kèm \texttt{.npz} 429 KB)}, label={lst:model-json}]
+{
+  "format_version": 1,
+  "architecture": {
+    "type": "sequential", "name": "Sequential", "training": false,
+    "layers": [
+      { "type": "dense", "in_features": 784, "out_features": 128, "dtype": "float32" },
+      { "type": "relu" }, { "type": "dropout", "rate": 0.2, "seed": null },
+      { "type": "dense", "in_features": 128, "out_features": 64,  "dtype": "float32" },
+      { "type": "relu" },
+      { "type": "dense", "in_features": 64,  "out_features": 10,  "dtype": "float32" },
+      { "type": "softmax", "axis": -1 }
+    ]
+  },
+  "parameters": {
+    "0.weights": { "shape": [784, 128], "dtype": "float32" }, "0.bias": { "shape": [128], "dtype": "float32" },
+    "3.weights": { "shape": [128, 64],  "dtype": "float32" }, "3.bias": { "shape": [64],  "dtype": "float32" },
+    "5.weights": { "shape": [64, 10],   "dtype": "float32" }, "5.bias": { "shape": [10],  "dtype": "float32" }
+  }
+}
+\end{lstlisting}
+
+\newpage
+\begin{lstlisting}[language=Python, caption={Hàm điều phối lệnh con \texttt{CliApp.run} trong \texttt{src/digitapp/cli/app.py}}, label={lst:cli-run}]
+    def run(self, argv: Sequence[str] | None = None) -> int:
+        args = self._parser.parse_args(argv)
+        with _managed_logging(getattr(args, "log_file", None)):
+            try:
+                if args.command == "train":
+                    return self._handle_train(args)
+                if args.command == "evaluate":
+                    return self._handle_evaluate(args)
+                if args.command == "predict":
+                    return self._handle_predict(args)
+            except (NNError, OSError) as exc:
+                logger.error("Lệnh CLI '%s' thất bại: %s", args.command, exc)
+                print(f"Lỗi: {exc}", file=sys.stderr)
+                return 1
+        return 1
+\end{lstlisting}
+
+\section{Danh mục đầy đủ 66 lớp trong \texttt{src/}}\label{app:classes}
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Toàn bộ 66 lớp, interface và exception tồn tại trong \texttt{src/}, đồng bộ 100\% với \texttt{test\_uml\_sync.py}}\label{tab:all66}
+\begin{tabular}{|L{3.5cm}|C{0.8cm}|C{1.1cm}|L{9.2cm}|}
+\hline
+\textbf{Module / Nhóm} & \textbf{SL} & \textbf{Phân hệ} & \textbf{Danh sách đầy đủ các lớp} \\ \hline
+\texttt{nnlib.exceptions} & 5 & A & \texttt{NNError}, \texttt{ShapeMismatchError}, \texttt{InvalidConfigError}, \texttt{StateError}, \texttt{ModelFileError} \\ \hline
+\texttt{nnlib.tensor, gradcheck} & 3 & A & \texttt{Tensor}, \texttt{Parameter}, \texttt{GradientChecker} \\ \hline
+\texttt{nnlib.initializers} & 4 & A & \texttt{IInitializer}, \texttt{HeInitializer}, \texttt{XavierInitializer}, \texttt{ZerosInitializer} \\ \hline
+\texttt{nnlib.layers} & 12 & A & \texttt{Layer}, \texttt{Dense}, \texttt{Activation}, \texttt{ReLU}, \texttt{Sigmoid}, \texttt{Tanh}, \texttt{Softmax}, \texttt{LeakyReLU}*, \texttt{Dropout}, \texttt{Flatten}*, \texttt{Sequential}, \texttt{LayerFactory} \\ \hline
+\texttt{nnlib.losses} & 3 & A & \texttt{ILossFunction}, \texttt{MSELoss}, \texttt{CrossEntropyLoss} \\ \hline
+\texttt{nnlib.models, io} & 3 & A & \texttt{ModelBuilder}, \texttt{IModelRepository}, \texttt{NpzModelRepository} \\ \hline
+\texttt{nnlib.optim} & 5 & B & \texttt{IOptimizer}, \texttt{SGD}, \texttt{Adam}, \texttt{RMSprop}*, \texttt{OptimizerFactory} \\ \hline
+\texttt{nnlib.training} & 7 & B & \texttt{Trainer}, \texttt{TrainingHistory}, \texttt{ICallback}, \texttt{LoggingCallback}, \texttt{EarlyStopping}, \texttt{CheckpointCallback}, \texttt{CsvLoggerCallback}* \\ \hline
+\texttt{digitapp.exceptions} & 3 & B & \texttt{AppError}, \texttt{DataFormatError}, \texttt{EmptyCanvasError} \\ \hline
+\texttt{digitapp.data, metrics, config, predictor} & 11 & B & \texttt{IDataset}, \texttt{MnistDataset}, \texttt{ITransform}, \texttt{OneHotEncoder}, \texttt{Normalizer}, \texttt{DigitPreprocessor}, \texttt{DataLoader}, \texttt{ConfusionMatrix}, \texttt{AppConfig}, \texttt{Prediction}, \texttt{Predictor} \\ \hline
+\texttt{digitapp.controllers} & 5 & A / B & \texttt{ModelController} A; \texttt{TrainController}, \texttt{EvaluateController}, \texttt{RecognitionResult}, \texttt{RecognitionController} B \\ \hline
+\texttt{digitapp.cli, gui} & 5 & B & \texttt{CliApp}, \texttt{IRecognitionView}, \texttt{DrawingCanvasView}, \texttt{RecognitionPresenter}, \texttt{DigitRecognizerApp} \\ \hline
+\textbf{Tổng cộng} & \textbf{66} & \textbf{A:31 / B:35} & \textbf{Phủ 100\% trong Hình~\ref{fig:uml-sub1}--\ref{fig:uml-sub6} và \texttt{class\_diagrams\_subsystems.md}} \\ \hline
+\end{tabular}
+\end{table}
+{\footnotesize \textit{*Dấu sao chỉ 4 lớp mở rộng chứng minh nguyên lý Open-Closed ở Checklist \#12.}}
+
+\newpage
+\section{Bảng đối chiếu Checklist 20 mục \& Bảng K--N}\label{app:checklist}
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.08}
+\setlength{\LTpre}{4pt}
+\setlength{\LTpost}{6pt}
+\begin{longtable}{|C{0.6cm}|L{5.3cm}|L{6.0cm}|C{2.5cm}|}
+\caption{Bảng đối chiếu 20 tiêu chí checklist cho nhóm 02 người}\label{tab:checklist20}\\
+\hline
+\textbf{\#} & \textbf{Yêu cầu rút gọn} & \textbf{Minh chứng chính trong báo cáo} & \textbf{Trang} \\ \hline
+\endfirsthead
+\hline
+\textbf{\#} & \textbf{Yêu cầu rút gọn} & \textbf{Minh chứng chính trong báo cáo} & \textbf{Trang} \\ \hline
+\endhead
+1 & $\ge 8$ UC chia đều, khớp controller & Hình~\ref{fig:uml-usecase}, Bảng~\ref{tab:usecases}--\ref{tab:uc-detail-b}, A:1--4, B:5--8 & \pageref{sec:usecases} \\ \hline
+2 & $\ge 15$ lớp thực thể, giải thích thuộc tính & 66 lớp thực tế; Bảng~\ref{tab:entities} \& \ref{tab:all66} & \pageref{sec:entities}, \pageref{app:classes} \\ \hline
+3 & $\ge 8$ quy tắc nghiệp vụ cài vào code & 12 quy tắc gắn \texttt{\# Rule R1--R12}, Listing~\ref{lst:rule-r1r2}--\ref{lst:rule-r11} & \pageref{sec:rules} \\ \hline
+4 & Tách giao diện với nghiệp vụ & CLI/GUI chỉ gọi Controller, MVP, test AST I2 & \pageref{sec:rules}--\pageref{sec:thietke} \\ \hline
+5 & UML $\ge 16$ lớp đồng bộ code & Tổng thể 46 lớp, 6 phân hệ 66/66 lớp, \texttt{test\_uml\_sync} & \pageref{sec:uml} \\ \hline
+6 & Đủ 5 loại quan hệ UML xuyên A$\leftrightarrow$B & Bảng~\ref{tab:uml-rels}, Hình~\ref{fig:uml-overview} & \pageref{sec:uml} \\ \hline
+7 & $\ge 4$ sơ đồ tuần tự, mỗi người 2 & Hình~\ref{fig:seq1}--\ref{fig:seq4}, log DEBUG/INFO ở Listing~\ref{lst:seq-logs} & \pageref{sec:seq} \\ \hline
+8 & Kiến trúc $\ge 3$ tầng khớp package & Kiến trúc 4 tầng ở Hình~\ref{fig:arch}, test AST I2 & \pageref{sec:thietke} \\ \hline
+9 & $\ge 3$ Design Pattern, mỗi người 1--2 & 4 mẫu chính: Composite, Factory, Strategy, Observer & \pageref{sec:patterns} \\ \hline
+10 & Vai trò lớp trong mẫu đối chiếu code & Bảng~\ref{tab:patterns}, Listing~\ref{lst:pat-composite}--\ref{lst:pat-strategy} & \pageref{sec:patterns} \\ \hline
+11 & Cơ chế phối hợp chạy đúng & Test T10, T11, T13--T17 & \pageref{sec:patterns}, \pageref{sec:testing} \\ \hline
+12 & Đánh giá mẫu và mở rộng code & 4 commit chỉ thêm file mới ở Listing~\ref{lst:ext-diff}, \ref{lst:git-ext} & \pageref{sec:patterns} \\ \hline
+13 & Đóng gói, trừu tượng, kiểm tra hợp lệ & \texttt{\_ten}, \texttt{@property}, bản sao phòng vệ ở Listing~\ref{lst:oop-encap} & \pageref{sec:oop} \\ \hline
+14 & Kế thừa, đa hình, thay thế Liskov & Cây \texttt{Layer}, test tham số hóa LSP & \pageref{sec:oop} \\ \hline
+15 & SRP, interface gọn, chung convention & Interface $\le 6$ hàm; \texttt{ruff} + \texttt{black} & \pageref{sec:oop} \\ \hline
+16 & Ghép nối qua interface không lỗi nhau & 5 interface \texttt{v0.1-contract} ở Bảng~\ref{tab:contracts}, \texttt{FakeLayer} & \pageref{sec:oop} \\ \hline
+17 & Tích hợp, đóng gói 1 file exe chạy máy khác & \texttt{build\_exe.py}, \texttt{digitapp\_gui.exe} 30,3 MB, \texttt{digitapp\_release.zip} 60,6 MB, Hình~\ref{fig:gui-screenshot} & \pageref{sec:testing} \\ \hline
+18 & Dữ liệu mẫu và $\ge 20$ test chia đều & 100 ảnh vẽ tay, \texttt{mnist\_tiny} 200 ảnh, 47 tệp / 300 test pass & \pageref{sec:testing} \\ \hline
+19 & Ngoại lệ, tách config, Git $\ge 20$ commit & \texttt{NNError/AppError}, \texttt{config.json}, 90 commit & \pageref{sec:oop}, \pageref{sec:testing} \\ \hline
+20 & Báo cáo, README, demo, hiểu code nhau & Báo cáo này, \texttt{README.md}, slide \& kịch bản demo 7 bước & \pageref{sec:ketluan} \\ \hline
+\end{longtable}
+}
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Bảng mô tả chi tiết thiết kế và code dùng để đối chiếu cột K--N trong Excel checklist}\label{tab:kn}
+\begin{tabular}{|L{2.8cm}|L{5.6cm}|L{6.2cm}|}
+\hline
+\textbf{Cột K: Hạng mục} & \textbf{Cột L: Mô tả thiết kế} & \textbf{Cột M: Cài đặt trong code} \\ \hline
+Phân hệ 1.0 -- nền tảng & \texttt{Tensor} $\leftarrow$ \texttt{Parameter}; \texttt{Layer} ABC $\leftarrow$ \texttt{Dense}; \texttt{Dense} hợp thành \texttt{Parameter}; ẩn \texttt{\_x} & \texttt{nnlib/tensor.py}, \texttt{layers/base.py}, \texttt{layers/dense.py} \\ \hline
+Phân hệ 1.1 -- mở rộng & \texttt{Activation} kế thừa \texttt{Layer}; \texttt{ReLU, Sigmoid, Tanh, Softmax, Dropout, Flatten, LeakyReLU} override & \texttt{layers/activations.py}, \texttt{dropout.py}, \texttt{flatten.py}, \texttt{leaky\_relu.py} \\ \hline
+Design Pattern 1 -- Composite & \texttt{Layer} Component, \texttt{Dense} Leaf, \texttt{Sequential} Composite & \texttt{layers/sequential.py}: \texttt{forward, backward, parameters} \\ \hline
+Design Pattern 2 -- Strategy & \texttt{Trainer} Context, \texttt{IOptimizer} gồm \texttt{SGD, Adam, RMSprop}, \texttt{ILossFunction} & \texttt{nnlib/optim/*.py}, \texttt{training/trainer.py} \\ \hline
+Thêm -- Factory & \texttt{LayerFactory}, \texttt{OptimizerFactory} đăng ký decorator, dựng từ JSON & \texttt{layers/factory.py}, \texttt{optim/factory.py} \\ \hline
+Thêm -- Observer & \texttt{Trainer} Subject, \texttt{ICallback} gồm \texttt{Logging, EarlyStopping, Checkpoint, CsvLogger} & \texttt{training/callbacks.py}, \texttt{training/csv\_logger.py} \\ \hline
+Kiến trúc đóng gói & 4 tầng: giao diện $\rightarrow$ ứng dụng $\rightarrow$ lõi $\rightarrow$ hạ tầng; kiểm thử offline & \texttt{digitapp/cli, gui, controllers}; \texttt{nnlib/*}; \texttt{tests/} \\ \hline
+\end{tabular}
+\end{table}
+
+\section{Ứng dụng AI trong quá trình thực hiện}
+Trong quá trình thực hiện đề tài, nhóm sử dụng công cụ AI như một trợ lý hỗ trợ học tập và phát triển phần mềm, bao gồm:
+\begin{itemize}[itemsep=1pt]
+  \item Gợi ý rà soát cấu trúc module, quy tắc kiểm thử kiến trúc AST và khung docstring tiếng Việt.
+  \item Hỗ trợ sinh ca kiểm thử đơn vị biên, script vẽ biểu đồ Matplotlib từ kết quả thực nghiệm E1--E6, chuyển sơ đồ UML Mermaid sang vector TikZ và rà soát trình bày báo cáo/slide LaTeX.
+  \item Hỗ trợ kiểm tra đồng bộ giữa sơ đồ UML Mermaid với mã nguồn \texttt{src/}.
+\end{itemize}
+\textbf{Cách nhóm kiểm soát kết quả:} Toàn bộ mã nguồn do nhóm kiểm chứng trực tiếp bằng \texttt{pytest} đạt 300/300 test pass, kiểm tra đạo hàm số học \texttt{float64} với sai số $<10^{-5}$, chạy thực nghiệm thật trên dữ liệu MNIST và 100 ảnh vẽ tay tự thu thập, cùng kiểm tra quy chuẩn \texttt{ruff}/\texttt{black} và duyệt chéo Pull Request trước khi gộp vào \texttt{develop}.

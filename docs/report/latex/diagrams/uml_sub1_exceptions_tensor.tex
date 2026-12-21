@@ -1,0 +1,87 @@
+\documentclass[tikz,border=6pt]{standalone}
+\input{uml_style}
+
+\begin{document}
+\begin{tikzpicture}[
+  boxA/.style={umlcls={pkgAbdr}, rectangle split part fill={pkgAbdr!20, white, white}},
+  boxE/.style={umlcls={pkgEbdr}, rectangle split part fill={pkgEbdr!18, white, white}},
+  boxE1/.style={rectangle, draw=pkgEbdr, thick, fill=pkgEbdr!12, rounded corners=1.2pt, font=\scriptsize\sffamily\bfseries, inner xsep=4.5pt, inner ysep=4pt, align=center},
+  boxG/.style={rectangle, draw=pkgGbdr, thick, dashed, fill=pkgG, rounded corners=1.2pt, font=\scriptsize\sffamily, inner xsep=5pt, inner ysep=4pt, align=center}
+]
+
+  \node[font=\small\sffamily\bfseries, text=hustblue!95!black] at (6.8, 5.55)
+    {Phân hệ 1: \texttt{nnlib.exceptions}, \texttt{digitapp.exceptions} và \texttt{nnlib.tensor} (10 lớp + \texttt{Exception})};
+
+  % Exception hierarchy (left side)
+  \node[boxG] (exc) at (3.85, 4.45) {\guillemotleft built-in\guillemotright\\\textbf{Exception}};
+
+  \node[boxE] (nnerr) at (3.85, 2.85) {
+    \textbf{NNError}
+    \nodepart{second}
+    \texttt{-\_message: str}
+    \nodepart{third}
+    \texttt{+message(): str}
+  };
+
+  \node[boxE1] (e1) at (0.00, 0.90) {ShapeMismatchError};
+  \node[boxE1] (e2) at (3.00, 0.90) {InvalidConfigError};
+  \node[boxE1] (e3) at (5.55, 0.90) {StateError};
+  \node[boxE1] (e4) at (7.85, 0.90) {ModelFileError};
+
+  \node[boxE1, fill=pkgB, draw=pkgBbdr] (app) at (3.85, -0.95) {AppError {\tiny(Phân hệ B)}};
+  \node[boxE1, fill=pkgB, draw=pkgBbdr] (ae1) at (1.95, -2.35) {DataFormatError {\tiny(B)}};
+  \node[boxE1, fill=pkgB, draw=pkgBbdr] (ae2) at (5.80, -2.35) {EmptyCanvasError {\tiny(B)}};
+
+  % Inheritance lines
+  \draw[inh] (nnerr.north) -- (exc.south);
+  \draw[inh] (e1.north) -- (nnerr.south west);
+  \draw[inh] (e2.north) -- (nnerr.south);
+  \draw[inh] (e3.north) -- (nnerr.south east);
+  \draw[inh] (e4.north) -- (nnerr.south east);
+  \draw[inh, draw=hustred!85] (app.north) to[bend right=22] node[rlbl,pos=0.32,right,text=hustred]{\tiny B$\to$A} (nnerr.south east);
+  \draw[inh] (ae1.north) -- (app.south west);
+  \draw[inh] (ae2.north) -- (app.south east);
+
+  % Tensor & Parameter (right side)
+  \node[boxA] (tensor) at (12.15, 2.55) {
+    \textbf{Tensor}
+    \nodepart{second}
+    \texttt{\#\_data: ndarray}
+    \nodepart{third}
+    \texttt{+data(): ndarray}\\
+    \texttt{+shape(): tuple[int, ...]}\\
+    \texttt{+dtype(): dtype}\\
+    \texttt{+ndim(): int}\\
+    \texttt{+T(): Tensor}\\
+    \texttt{+check\_shape(expected): None}\\
+    \texttt{+copy(): Tensor}\\
+    \texttt{-\_extract\_operand(other): ndarray}
+  };
+
+  \node[boxA] (param) at (12.15, -1.25) {
+    \textbf{Parameter}
+    \nodepart{second}
+    \texttt{-\_name: str}\\
+    \texttt{-\_grad: ndarray}
+    \nodepart{third}
+    \texttt{+name(): str}\\
+    \texttt{+grad(): ndarray}\\
+    \texttt{+zero\_grad(): None}
+  };
+
+  \draw[inh] (param.north) -- (tensor.south);
+  % Route raises cleanly ABOVE/BELOW e3/e4 (zero crossing!)
+  \draw[dep] (tensor.north west) to[bend right=12] node[rlbl,pos=0.45,above]{\tiny raises} (e2.north east);
+  \draw[dep] (tensor.south west) to[bend left=22] node[rlbl,pos=0.55,below]{\tiny raises} (e1.south);
+
+  \begin{scope}[on background layer]
+    \draw[dashed, pkgEbdr!55, rounded corners=4pt, fill=pkgE!20] (-1.55, -2.95) rectangle (9.35, 5.10);
+    \node[font=\tiny\sffamily\bfseries, text=pkgEbdr, anchor=north west] at (-1.40, 5.00)
+      {\texttt{nnlib.exceptions} (5) + \texttt{digitapp.exceptions} (3)};
+    \draw[dashed, pkgAbdr!55, rounded corners=4pt, fill=pkgA!20] (9.75, -2.95) rectangle (14.55, 5.10);
+    \node[font=\tiny\sffamily\bfseries, text=pkgAbdr, anchor=north west] at (9.90, 5.00)
+      {\texttt{nnlib.tensor} (2)};
+  \end{scope}
+
+\end{tikzpicture}
+\end{document}

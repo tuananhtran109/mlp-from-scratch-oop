@@ -1,0 +1,112 @@
+\documentclass[tikz,border=6pt]{standalone}
+\input{uml_style}
+
+\begin{document}
+\begin{tikzpicture}[
+  boxA/.style={umlcls={pkgAbdr}, rectangle split part fill={pkgAbdr!20, white, white}},
+  boxI/.style={umlcls={pkgIbdr}, rectangle split part fill={pkgIbdr!18, white, white}},
+  boxH/.style={umlcls={pkgPbdr}, rectangle split part fill={pkgPbdr!18, white, white}},
+  boxG/.style={rectangle, draw=pkgGbdr, thick, dashed, fill=pkgG, rounded corners=1.2pt, font=\scriptsize\sffamily, inner xsep=5pt, inner ysep=4pt, align=center}
+]
+
+  \node[font=\small\sffamily\bfseries, text=hustblue!95!black] at (7.8, 6.25)
+    {Phân hệ 3: \texttt{nnlib.losses} (3), \texttt{nnlib.gradcheck} (1), \texttt{nnlib.models} (2), \texttt{nnlib.io} (1)};
+
+  % LOSSES
+  \node[boxI] (iloss) at (2.8, 4.45) {
+    \guillemotleft interface\guillemotright\\\textbf{ILossFunction}
+    \nodepart{second} \textit{(không trạng thái)}
+    \nodepart{third}
+    \texttt{+forward(y\_pred, y\_true)*: float}\\
+    \texttt{+backward()*: Tensor}\\
+    \texttt{\#\_require\_cache(cache): T}\\
+    \texttt{\#\_validate\_inputs(y\_p, y\_t, 2d)\$}
+  };
+  \node[boxA] (mse) at (0.35, 1.35) {
+    \textbf{MSELoss}
+    \nodepart{second} \texttt{-\_cache: tuple}
+    \nodepart{third}
+    \texttt{+forward(y\_pred, y\_true): float}\\
+    \texttt{+backward(): Tensor}
+  };
+  \node[boxA] (ce) at (4.95, 1.35) {
+    \textbf{CrossEntropyLoss} {\tiny(R4)}
+    \nodepart{second}
+    \texttt{-\_eps: float}\\
+    \texttt{-\_cache: tuple}
+    \nodepart{third}
+    \texttt{+eps(): float}\\
+    \texttt{+forward(y\_pred, y\_true): float}\\
+    \texttt{+backward(): Tensor}
+  };
+  \draw[rea] (mse.north) -- (iloss.south west);
+  \draw[rea] (ce.north) -- (iloss.south east);
+
+  % GRADCHECK
+  \node[boxA] (gc) at (8.5, 4.30) {
+    \textbf{GradientChecker}
+    \nodepart{second}
+    \texttt{-\_epsilon: float}\\
+    \texttt{-\_tolerance: float}
+    \nodepart{third}
+    \texttt{+epsilon() / +tolerance()}\\
+    \texttt{+relative\_error(ana, num)\$: float}\\
+    \texttt{+is\_valid(errors): bool}\\
+    \texttt{+check\_loss(fn, y\_p, y\_t): float}\\
+    \texttt{+check\_input(lay, fn, x, y): float}\\
+    \texttt{+check\_parameters(m, fn, x, y): dict}
+  };
+  \node[boxG] (layref) at (8.5, 1.35) {\guillemotleft abstract ref\guillemotright\\\textbf{Layer / Sequential}\\\textbf{LayerFactory}};
+  \draw[dep] (gc.west) -- (iloss.east);
+  \draw[dep] (gc.south) -- (layref.north);
+
+  % MODELS & IO
+  \node[boxI] (irepo) at (13.6, 4.50) {
+    \guillemotleft interface\guillemotright\\\textbf{IModelRepository}
+    \nodepart{second} \textit{(contract v0.1)}
+    \nodepart{third}
+    \texttt{+save(model, path)*: None}\\
+    \texttt{+load(path)*: Layer}
+  };
+  \node[boxH] (npz) at (13.6, 1.35) {
+    \textbf{NpzModelRepository} {\tiny(R6)}
+    \nodepart{second}
+    \texttt{+FORMAT\_VERSION: int = 1}\\
+    \texttt{-\_base\_path: Path}
+    \nodepart{third}
+    \texttt{+base\_path(): Path}\\
+    \texttt{+save(model, path): None}\\
+    \texttt{+load(path): Layer}\\
+    \texttt{-\_serialize\_layer(layer)\$: dict}\\
+    \texttt{-\_deserialize\_layer(spec)\$: Layer}
+  };
+  \node[boxA] (mb) at (8.5, -1.65) {
+    \textbf{ModelBuilder} {\tiny(R5)}
+    \nodepart{second}
+    \texttt{-\_input\_dim: int | None}\\
+    \texttt{-\_current\_dim: int | None}\\
+    \texttt{-\_name: str}\\
+    \texttt{-\_layers: list[Layer]}
+    \nodepart{third}
+    \texttt{+input\_dim() / +current\_dim() / +layers()}\\
+    \texttt{+add(layer\_or\_type): ModelBuilder}\\
+    \texttt{+build(): Sequential}\\
+    \texttt{+from\_config(cfg, in\_dim, name)\$: Seq}
+  };
+
+  \draw[rea] (npz.north) -- (irepo.south);
+  \draw[dep] (npz.west) -- node[rlbl,above]{\tiny uses} (layref.east);
+  \draw[dep] (npz.south west) to[bend left=18] node[rlbl,below,sloped]{\tiny rebuilds} (mb.east);
+  \draw[dep] (mb.north) -- node[rlbl,right]{\tiny creates via} (layref.south);
+
+  \begin{scope}[on background layer]
+    \draw[dashed, pkgAbdr!55, rounded corners=4pt, fill=pkgA!20] (-1.6, -0.15) rectangle (6.75, 5.85);
+    \node[font=\tiny\sffamily\bfseries, text=pkgAbdr, anchor=north west] at (-1.45, 5.75) {\texttt{nnlib.losses} (3)};
+    \draw[dashed, pkgAbdr!55, rounded corners=4pt, fill=pkgA!18] (6.85, -2.95) rectangle (10.75, 5.85);
+    \node[font=\tiny\sffamily\bfseries, text=pkgAbdr, anchor=north west] at (6.95, 5.75) {\texttt{gradcheck} \& \texttt{builder}};
+    \draw[dashed, pkgPbdr!55, rounded corners=4pt, fill=pkgP!22] (11.15, -0.15) rectangle (16.1, 5.85);
+    \node[font=\tiny\sffamily\bfseries, text=pkgPbdr, anchor=north west] at (11.25, 5.75) {\texttt{models.repository} \& \texttt{nnlib.io}};
+  \end{scope}
+
+\end{tikzpicture}
+\end{document}

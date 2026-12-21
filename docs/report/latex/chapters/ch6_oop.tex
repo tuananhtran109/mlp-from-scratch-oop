@@ -1,0 +1,130 @@
+%% ============================================================================
+%% CHUONG 6: NGUYEN LY LTHDT VA KY THUAT CAI DAT
+%% ============================================================================
+\section{Các nguyên lý LTHĐT và kỹ thuật cài đặt}\label{sec:oop}
+
+\subsection{Đóng gói và trừu tượng hóa}
+Toàn bộ trạng thái nội bộ trong 66 lớp đều dùng quy ước tiền tố gạch dưới như \texttt{\_data}, \texttt{\_weights}, \texttt{\_mask}, \texttt{\_m}, \texttt{\_v}, \texttt{\_sq\_avg}, \texttt{\_records} và chỉ phơi ra qua \texttt{@property} có kiểm tra bất biến ở cả hàm khởi tạo lẫn setter. Nhờ vậy, không có mã gọi bên ngoài nào có thể vô tình đổi shape ma trận hay gán \texttt{rate = 1.5} cho \texttt{Dropout}.
+
+\begin{lstlisting}[language=Python, caption={Kiểm soát đóng gói và bất biến \texttt{shape} trong \texttt{src/nnlib/tensor.py}}, label={lst:oop-encap}]
+    @property
+    def data(self) -> np.ndarray:
+        """Tra ve mang NumPy ben trong Tensor."""
+        return self._data
+
+    @data.setter
+    def data(self, value: np.ndarray) -> None:
+        """Cap nhat mang du lieu (bat buoc giu nguyen shape)."""
+        arr = np.asarray(value, dtype=self._data.dtype)
+        if arr.shape != self._data.shape:
+            raise ShapeMismatchError(
+                f"Khong the gan du lieu shape {arr.shape} cho Tensor "
+                f"shape {self._data.shape}."
+            )
+        self._data = arr
+\end{lstlisting}
+
+Tương tự, các phương thức trả bộ sưu tập nội bộ như \texttt{Adam.m}, \texttt{Adam.v}, \texttt{RMSprop.sq\_avg}, \texttt{Trainer.callbacks} và \texttt{CsvLoggerCallback.fieldnames} đều trả về \textbf{bản sao phòng vệ} nhằm ngăn chặn việc caller làm sai lệch trạng thái bên trong đối tượng.
+
+\subsection{Kế thừa, đa hình và nguyên lý thay thế Liskov}
+Cây kế thừa \texttt{Layer} $\leftarrow$ \texttt{\{Dense, Activation, Dropout, Flatten, Sequential\}} và \texttt{Activation} $\leftarrow$ \texttt{\{ReLU, Sigmoid, Tanh, Softmax, LeakyReLU\}} tuân thủ chặt nguyên lý Liskov: bất kỳ hàm nào nhận \texttt{Layer} như \texttt{Trainer}, \texttt{GradientChecker}, \texttt{Predictor} hay \texttt{NpzModelRepository} đều chạy đúng trên mọi lớp con mà không cần kiểm tra kiểu \texttt{isinstance} rẽ nhánh.
+
+Tính đa hình được xác minh trực tiếp qua các ca kiểm thử tham số hóa bằng \texttt{pytest.mark.parametrize} trên \texttt{ReLU, Sigmoid, Tanh, Softmax, LeakyReLU, Dense, Dropout, Flatten, Sequential}: cùng một hợp đồng \texttt{forward(x)}, \texttt{backward(g)}, \texttt{eval()}, \texttt{train()}, \texttt{state\_dict()} và \texttt{load\_state\_dict()}.
+
+\subsection{SRP, ISP và thống nhất Coding Convention}
+\begin{itemize}[itemsep=2pt]
+  \item \textbf{Single Responsibility Principle:} tách bạch rõ trách nhiệm từng lớp gồm \texttt{MnistDataset} đọc tệp IDX; \texttt{DigitPreprocessor} tiền xử lý ảnh R10/R12; \texttt{DataLoader} sinh mini-batch; \texttt{Trainer} điều phối vòng lặp huấn luyện; \texttt{NpzModelRepository} lưu và nạp tệp; \texttt{ConfusionMatrix} đo lường; \texttt{Predictor} suy luận R11; \texttt{RecognitionPresenter} điều phối UI; và \texttt{DrawingCanvasView} vẽ Tkinter.
+  \item \textbf{Interface Segregation Principle:} mọi interface hợp đồng đều tối giản với không quá 6 phương thức trừu tượng, không ép lớp cài đặt phải hiện thực những hàm vô nghĩa.
+  \item \textbf{Quy chuẩn mã nguồn thống nhất:} docstring tiếng Việt đầy đủ gồm mục \textit{Vai trò:} và \textit{Thuộc tính:}, type annotation Python 3.10+, kiểm tra tự động bằng \texttt{ruff check .} và \texttt{black --check .} với cấu hình dùng chung trong \texttt{pyproject.toml}.
+\end{itemize}
+
+\subsection{Ghép nối qua 5 interface hợp đồng}
+Để hai thành viên code song song mà không bị chặn nhau, nhóm đóng băng hợp đồng \texttt{v0.1-contract} gồm các interface cốt lõi trình bày trong Bảng~\ref{tab:contracts}. Phân hệ B kiểm thử toàn bộ \texttt{Trainer}, \texttt{EarlyStopping} và \texttt{Predictor} bằng lớp giả \texttt{FakeLayer} mà không cần phụ thuộc vào cài đặt nội bộ của phân hệ A.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Các interface hợp đồng lõi đảm bảo ghép nối sạch giữa phân hệ A và B}\label{tab:contracts}
+\begin{tabular}{|L{3.1cm}|L{3.9cm}|C{1.2cm}|L{6.4cm}|}
+\hline
+\textbf{Interface} & \textbf{Package} & \textbf{Số hàm} & \textbf{Phương thức chính \& Vai trò ghép nối} \\ \hline
+\texttt{Layer} ABC & \texttt{nnlib.layers.\allowbreak base} & 6 & \texttt{forward, backward, parameters, train, eval, state\_dict, load\_state\_dict} \\ \hline
+\texttt{ILossFunction} & \texttt{nnlib.losses.\allowbreak base} & 2 & \texttt{forward(y\_pred, y\_true)}, \texttt{backward()} \\ \hline
+\texttt{IOptimizer} & \texttt{nnlib.optim.\allowbreak base} & 2 & \texttt{step(params)}, \texttt{zero\_grad(params)} --- B gọi trên \texttt{Parameter} của A \\ \hline
+\texttt{IModelRepository} & \texttt{nnlib.models.\allowbreak repository} & 2 & \texttt{save(model, path)}, \texttt{load(path)} --- DIP giữa controller và I/O \\ \hline
+\texttt{IDataset / ITransform} & \texttt{digitapp.\allowbreak data} & 2 / 1 & \texttt{\_\_len\_\_, \_\_getitem\_\_} và \texttt{\_\_call\_\_(x)} --- tách dữ liệu và tiền xử lý \\ \hline
+\texttt{IRecognitionView} & \texttt{digitapp.gui.\allowbreak presenter} & 6 & \texttt{get\_canvas\_image, clear\_canvas, show\_result, show\_warning, show\_error, set\_status} \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Công thức toán học cốt lõi đã cài đặt}
+Toàn bộ phép tính lan truyền thuận và ngược đều được cài đặt vector hóa hoàn toàn bằng NumPy, không dùng vòng lặp Python trên từng mẫu trong mini-batch:
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Tổng hợp công thức forward và backward của tất cả các tầng, hàm mất mát và khởi tạo}\label{tab:math}
+\begin{tabular}{|L{2.9cm}|L{5.7cm}|L{6.1cm}|}
+\hline
+\textbf{Thành phần} & \textbf{Lan truyền thuận} & \textbf{Lan truyền ngược / Khởi tạo} \\ \hline
+\texttt{Dense} & $Y = XW + b$ & $\frac{\partial L}{\partial W} = X^T G,\;\frac{\partial L}{\partial b} = \sum_i G_i,\;\frac{\partial L}{\partial X} = G W^T$ \\ \hline
+\texttt{ReLU} & $y = \max(0, x)$ & $g_x = g \odot \mathbb{I}(x > 0)$ \\ \hline
+\texttt{Sigmoid} & $y = \sigma(x) = \frac{1}{1+e^{-x}}$ & $g_x = g \odot y(1 - y)$ \\ \hline
+\texttt{Tanh} & $y = \tanh(x)$ & $g_x = g \odot (1 - y^2)$ \\ \hline
+\texttt{LeakyReLU}* & $y = \begin{cases} x & x > 0 \\ \alpha x & x \le 0 \end{cases}$ & $g_x = g \odot \begin{cases} 1 & x > 0 \\ \alpha & x \le 0 \end{cases}$ \\ \hline
+\texttt{Softmax} R4 & $p_i = \frac{e^{x_i - m}}{\sum_j e^{x_j - m}},\; m=\max_j x_j$ & $g_x = p \odot (g - \sum_j g_j p_j)$ \\ \hline
+\texttt{Dropout} R3 & Train: $y = x \odot \frac{M}{1-p}$; Eval: $y = x$ & Train: $g_x = g \odot \frac{M}{1-p}$; Eval: $g_x = g$ \\ \hline
+\texttt{Flatten}* & $(N, d_1, \dots, d_k) \to (N, \prod d_i)$ & Reshape ngược $(N, \prod d_i) \to (N, d_1, \dots, d_k)$ \\ \hline
+\texttt{MSELoss} & $L = \frac{1}{N}\sum \|y - \hat{y}\|^2$ & $\frac{\partial L}{\partial \hat{y}} = \frac{2(\hat{y} - y)}{N}$ \\ \hline
+\texttt{CrossEntropy} R4 & $L = -\frac{1}{N}\sum y \log \text{clip}(p,\epsilon,1-\epsilon)$ & $\frac{\partial L}{\partial p} = -\frac{y}{N \cdot p_{\text{clip}}}$ \\ \hline
+\texttt{SGD + Momentum} & $v \leftarrow \mu v - \eta g;\quad \theta \leftarrow \theta + v$ & Bảo toàn hình dạng \texttt{\_velocities[idx]} \\ \hline
+\texttt{Adam} & $m_t, v_t,\;\hat{m}_t = \frac{m_t}{1-\beta_1^t},\;\hat{v}_t = \frac{v_t}{1-\beta_2^t}$ & $\theta \leftarrow \theta - \eta \frac{\hat{m}_t}{\sqrt{\hat{v}_t}+\epsilon}$ \\ \hline
+\texttt{RMSprop}* & $s \leftarrow \rho s + (1-\rho) g^2$ & $\theta \leftarrow \theta - \eta \frac{g}{\sqrt{s}+\epsilon}$ \\ \hline
+\texttt{He / Xavier / Zeros} & He: $\mathcal{N}(0, \sqrt{2/n_{\text{in}}})$ & Xavier: $\mathcal{N}\!\left(0, \sqrt{\frac{2}{n_{\text{in}}+n_{\text{out}}}}\right)$;\newline Zeros: $0$ \\ \hline
+\end{tabular}
+\end{table}
+
+Đạo hàm giải tích của mọi thành phần được kiểm chứng bằng sai phân trung tâm trên \texttt{float64} trong \texttt{GradientChecker} với $\epsilon = 10^{-5}$:
+\[
+  g_{\text{num}}(\theta_i) = \frac{J(\theta_i + \epsilon) - J(\theta_i - \epsilon)}{2\epsilon}, \qquad
+  \text{err}_{\text{rel}} = \frac{|g_{\text{ana}} - g_{\text{num}}|}{\max(|g_{\text{ana}}| + |g_{\text{num}}|,\; 10^{-12})} < 10^{-5}.
+\]
+
+\subsection{Bốn thuật toán trọng tâm dạng giả mã từng bước}
+\begin{enumerate}[itemsep=3pt]
+  \item \textbf{Lan truyền thuận/ngược trong \texttt{Sequential}:} B1 kiểm tra danh sách \texttt{\_layers} không rỗng; B2 duyệt thuận $l_1 \to \dots \to l_k$ cập nhật \texttt{out = l.forward(out)} và đặt cờ \texttt{\_has\_forwarded = True}; B3 khi gọi \texttt{backward(grad\_out)}, kiểm tra cờ theo R2, rồi duyệt ngược $l_k \to \dots \to l_1$ gọi \texttt{grad = l.backward(grad)}.
+  \item \textbf{Cập nhật tham số \texttt{Adam.step(params)} theo R7:} B1 nếu \texttt{params} rỗng thì thoát; B2 quét trước xác minh mọi \texttt{\_m[idx]}, \texttt{\_v[idx]} khớp \texttt{shape} và \texttt{dtype} để tránh cập nhật dở dang; B3 tăng $t \leftarrow t + 1$; B4 với từng tham số, cập nhật $m, v$, hiệu chỉnh độ lệch $\hat{m}, \hat{v}$ và cập nhật tại chỗ \texttt{param.data}.
+  \item \textbf{Tiền xử lý ảnh \texttt{DigitPreprocessor.process\_to\_2d} theo R10/R12:} B1 chuyển ảnh sang mảng xám \texttt{float32}; nếu \texttt{auto\_invert=True} và trung bình viền $> 127$ thì đảo màu $255 - x$; B2 nếu tổng cường độ $\le$ ngưỡng thì ném \texttt{EmptyCanvasError} theo R12; B3 cắt sát khung bao các điểm ảnh khác 0; B4 co giãn giữ tỷ lệ sao cho cạnh dài $= 20$ px bằng nội suy LANCZOS; B5 đặt vào nền đen $28\times 28$ và dịch theo tâm khối lượng $(c_y, c_x) \to (14, 14)$ có kẹp biên tránh cắt nét; B6 chuẩn hóa về $[0, 1]$.
+  \item \textbf{Nạp mô hình nguyên tử \texttt{NpzModelRepository.load} theo R6:} B1 giải đường dẫn cặp \texttt{.json} và \texttt{.npz}; B2 đọc JSON, xác nhận \texttt{format\_version == 1}; B3 dựng lại cây lớp \texttt{Sequential} qua \texttt{LayerFactory.from\_config} và \texttt{ModelBuilder}; B4 mở \texttt{.npz} với \texttt{allow\_pickle=False}, so khớp tập khóa, \texttt{shape}, \texttt{dtype}; B5 chụp bản sao trọng số cũ, nạp từng lớp con theo tiền tố \texttt{"\{idx\}."} --- nếu có lỗi thì rollback về trạng thái cũ rồi ném ngoại lệ.
+\end{enumerate}
+
+\subsection{Xử lý ngoại lệ, tách cấu hình và đường dẫn đóng gói}
+\begin{itemize}[itemsep=2pt]
+  \item \textbf{Cây ngoại lệ phân cấp:} mọi lỗi nghiệp vụ đều kế thừa từ \texttt{NNError} thuộc phân hệ A gồm \texttt{ShapeMismatchError}, \texttt{InvalidConfigError}, \texttt{StateError}, \texttt{ModelFileError} và từ \texttt{AppError} thuộc phân hệ B gồm \texttt{DataFormatError}, \texttt{EmptyCanvasError}. Giao diện người dùng không bao giờ hiện traceback thô.
+  \item \textbf{Tách cấu hình khỏi mã nguồn:} siêu tham số dữ liệu, kiến trúc lớp, thuật toán tối ưu, \texttt{early\_stopping}, ngưỡng tin cậy \texttt{0.6}, kích thước canvas \texttt{280} và độ dày bút \texttt{20} đều đặt trong \texttt{config/config.json}, chi tiết ở Phụ lục A.
+  \item \textbf{Quản lý đường dẫn an toàn cho PyInstaller:} mô-đun \texttt{src/digitapp/common/paths.py} phân biệt rõ \texttt{resource\_path()} đọc từ \texttt{sys.\_MEIPASS} chỉ đọc khi đóng gói \texttt{onefile} và \texttt{writable\_path()} ghi tệp, log cạnh tệp \texttt{.exe}.
+\end{itemize}
+
+\begin{lstlisting}[language=Python, caption={Hàm \texttt{resource\_path} và \texttt{writable\_path} trong \texttt{src/digitapp/common/paths.py}}, label={lst:paths}]
+def resource_path(relative_path: str | Path) -> Path:
+    rel = Path(relative_path)
+    if rel.is_absolute():
+        return rel.resolve()
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        base_dir = Path(sys._MEIPASS)       # Thu muc tam chi doc cua PyInstaller
+    else:
+        base_dir = get_project_root()
+    return (base_dir / rel).resolve()
+
+def writable_path(relative_path: str | Path) -> Path:
+    rel = Path(relative_path)
+    if rel.is_absolute():
+        return rel.resolve()
+    if getattr(sys, "frozen", False):
+        base_dir = Path(sys.executable).resolve().parent  # Ghi canh file .exe
+    else:
+        base_dir = get_project_root()
+    return (base_dir / rel).resolve()
+\end{lstlisting}

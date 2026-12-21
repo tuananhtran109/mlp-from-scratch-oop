@@ -1,0 +1,177 @@
+\documentclass[tikz,border=6pt]{standalone}
+\input{uml_style}
+
+\begin{document}
+\begin{tikzpicture}[
+  boxA/.style={umlcls={pkgAbdr}, rectangle split part fill={pkgAbdr!20, white, white}},
+  boxI/.style={umlcls={pkgIbdr}, rectangle split part fill={pkgIbdr!18, white, white}},
+  boxX/.style={umlcls={pkgPbdr}, rectangle split part fill={pkgPbdr!18, white, white}}
+]
+
+  \node[font=\small\sffamily\bfseries, text=hustblue!95!black] at (10.3, 9.75)
+    {Phân hệ 2: \texttt{nnlib.initializers} (4) \& \texttt{nnlib.layers} (12) --- Composite, Factory \& 2 bài mở rộng};
+
+  % ROW 1: Initializers + LayerFactory (well separated!)
+  \node[boxI] (iinit) at (2.1, 7.65) {
+    \guillemotleft interface\guillemotright\\\textbf{IInitializer}
+    \nodepart{second}
+    \texttt{\#\_seed: int | None}\\
+    \texttt{\#\_rng: Generator}
+    \nodepart{third}
+    \texttt{+seed(): int | None}\\
+    \texttt{\#\_validate\_shape(shape, min)\$}\\
+    \texttt{+initialize(shape, dtype)*: ndarray}
+  };
+  \node[boxA] (he) at (6.7, 8.55) {
+    \textbf{HeInitializer}
+    \nodepart{second} \textit{(kế thừa)}
+    \nodepart{third} \texttt{+initialize(shape, dtype)}
+  };
+  \node[boxA] (xa) at (6.7, 6.80) {
+    \textbf{XavierInitializer}
+    \nodepart{second} \textit{(kế thừa)}
+    \nodepart{third} \texttt{+initialize(shape, dtype)}
+  };
+  \node[boxA] (ze) at (11.1, 7.65) {
+    \textbf{ZerosInitializer}
+    \nodepart{second} \textit{(kế thừa)}
+    \nodepart{third} \texttt{+initialize(shape, dtype)}
+  };
+
+  \node[boxA] (lf) at (17.2, 7.55) {
+    \textbf{LayerFactory}
+    \nodepart{second}
+    \texttt{-\_registry: dict[str, type]}\\
+    \texttt{-\_initializer\_registry: dict}
+    \nodepart{third}
+    \texttt{+register(name)\$: Callable}\\
+    \texttt{+get\_layer\_class(t)\$: type[Layer]}\\
+    \texttt{+available\_types()\$: list[str]}\\
+    \texttt{+get\_type\_name(cls)\$: str}\\
+    \texttt{+create(type, **kw)\$: Layer}\\
+    \texttt{+from\_config(cfg)\$: Layer}
+  };
+
+  \draw[rea] (he.west) -- (iinit.north east);
+  \draw[rea] (xa.west) -- (iinit.south east);
+  \draw[rea] (ze.west) -- (iinit.east);
+
+  % ROW 2: Abstract Layer
+  \node[boxI] (layer) at (10.3, 4.45) {
+    \guillemotleft abstract\guillemotright\\\textbf{Layer} {\tiny(Component)}
+    \nodepart{second}
+    \texttt{\#\_name: str}\\
+    \texttt{\#\_training: bool}
+    \nodepart{third}
+    \texttt{+name(): str; +training(): bool}\\
+    \texttt{+forward(x)*: Tensor; +backward(g)*: Tensor}\\
+    \texttt{+parameters(): list[Parameter]}\\
+    \texttt{+train(): None; +eval(): None}\\
+    \texttt{\#\_require\_cache(cache): T}\\
+    \texttt{+state\_dict() / +load\_state\_dict()}
+  };
+
+  % ROW 3: Direct subclasses of Layer (spread generously!)
+  \node[boxA] (seq) at (1.5, 1.05) {
+    \textbf{Sequential} {\tiny(Composite)}
+    \nodepart{second}
+    \texttt{-\_layers: list[Layer]}\\
+    \texttt{-\_has\_forwarded: bool}
+    \nodepart{third}
+    \texttt{+layers(): list[Layer]}\\
+    \texttt{+add(layer): Sequential}\\
+    \texttt{+forward(x) / +backward(g)}\\
+    \texttt{+parameters(): list[Parameter]}\\
+    \texttt{+train() / +eval()}\\
+    \texttt{+state\_dict() / +load\_state\_dict()}
+  };
+
+  \node[boxA] (dense) at (6.0, 1.05) {
+    \textbf{Dense} {\tiny(Leaf)}
+    \nodepart{second}
+    \texttt{-\_in/out\_features: int}\\
+    \texttt{-\_weights, -\_bias: Parameter}\\
+    \texttt{-\_cache\_x: Tensor}
+    \nodepart{third}
+    \texttt{+in/out\_features(): int}\\
+    \texttt{+weights() / +bias()}\\
+    \texttt{+parameters(): list}\\
+    \texttt{+forward(x) / +backward(g)}
+  };
+
+  \node[boxI] (act) at (10.3, 1.35) {
+    \guillemotleft abstract\guillemotright\\\textbf{Activation}
+    \nodepart{second}
+    \texttt{\#\_cache: ndarray}
+    \nodepart{third}
+    \texttt{\#\_prepare\_grad(g, ref, dt)\$}
+  };
+
+  \node[boxA] (drop) at (14.7, 1.05) {
+    \textbf{Dropout} {\tiny(R3)}
+    \nodepart{second}
+    \texttt{-\_rate: float; -\_seed: int}\\
+    \texttt{-\_rng: Generator}\\
+    \texttt{-\_mask: ndarray; -\_cache\_meta}
+    \nodepart{third}
+    \texttt{+rate() / +seed()}\\
+    \texttt{+forward(x) / +backward(g)}
+  };
+
+  \node[boxX] (flat) at (18.9, 1.15) {
+    \guillemotleft extension\guillemotright\\\textbf{Flatten}
+    \nodepart{second}
+    \texttt{-\_input\_shape: tuple}\\
+    \texttt{-\_input\_dtype: dtype}
+    \nodepart{third}
+    \texttt{+forward(x): Tensor}\\
+    \texttt{+backward(g): Tensor}
+  };
+
+  % ROW 4: Activation subclasses (spread generously!)
+  \node[boxA] (relu) at (2.1, -2.05) {
+    \textbf{ReLU}
+    \nodepart{second} \texttt{-\_input\_dtype: dtype}
+    \nodepart{third} \texttt{+forward(x); +backward(g)}
+  };
+  \node[boxA] (sig) at (6.2, -2.05) {
+    \textbf{Sigmoid}
+    \nodepart{second} \textit{(\#\_cache)}
+    \nodepart{third} \texttt{+forward(x); +backward(g)}
+  };
+  \node[boxA] (tanh) at (10.3, -2.05) {
+    \textbf{Tanh}
+    \nodepart{second} \textit{(\#\_cache)}
+    \nodepart{third} \texttt{+forward(x); +backward(g)}
+  };
+  \node[boxA] (sm) at (14.4, -2.05) {
+    \textbf{Softmax} {\tiny(R4)}
+    \nodepart{second} \texttt{-\_axis: int}
+    \nodepart{third} \texttt{+axis(); +forward/backward}
+  };
+  \node[boxX] (lrelu) at (18.7, -2.05) {
+    \guillemotleft extension\guillemotright\\\textbf{LeakyReLU}
+    \nodepart{second} \texttt{-\_alpha: float; -\_dtype}
+    \nodepart{third} \texttt{+alpha(); +forward/backward}
+  };
+
+  % Relationships
+  \draw[inh] (seq.north) -- (layer.south west);
+  \draw[inh] (dense.north) -- (layer.south west);
+  \draw[inh] (act.north) -- (layer.south);
+  \draw[inh] (drop.north) -- (layer.south east);
+  \draw[inh] (flat.north) -- (layer.south east);
+
+  \draw[inh] (relu.north) -- (act.south west);
+  \draw[inh] (sig.north) -- (act.south west);
+  \draw[inh] (tanh.north) -- (act.south);
+  \draw[inh] (sm.north) -- (act.south east);
+  \draw[inh] (lrelu.north) -- (act.south east);
+
+  \draw[agg] (seq.north east) to[bend left=22] node[rlbl,left]{\texttt{\_layers}} (layer.west);
+  \draw[dep] (dense.north west) to[bend left=22] node[rlbl,left]{\tiny uses init} (iinit.south);
+  \draw[dep] (lf.south west) -- node[rlbl,above,sloped]{\tiny creates} (layer.north east);
+  \draw[dep] (lf.west) -- node[rlbl,above]{\tiny resolves} (ze.east);
+
+\end{tikzpicture}
+\end{document}

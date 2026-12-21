@@ -1,0 +1,171 @@
+\documentclass[tikz,border=6pt]{standalone}
+\input{uml_style}
+
+\begin{document}
+\begin{tikzpicture}[
+  boxB/.style={umlcls={pkgBbdr}, rectangle split part fill={pkgBbdr!20, white, white}},
+  boxI/.style={umlcls={pkgIbdr}, rectangle split part fill={pkgIbdr!18, white, white}},
+  boxX/.style={umlcls={pkgPbdr}, rectangle split part fill={pkgPbdr!18, white, white}},
+  boxG/.style={rectangle, draw=pkgGbdr, thick, dashed, fill=pkgG, rounded corners=1.2pt, font=\scriptsize\sffamily, inner xsep=4pt, inner ysep=3.5pt, align=center}
+]
+
+  \node[font=\small\sffamily\bfseries, text=hustblue!95!black] at (10.0, 11.45)
+    {Phân hệ 4: \texttt{nnlib.optim} (5) \& \texttt{nnlib.training} (7) --- Strategy, Observer \& 2 bài mở rộng (B)};
+
+  % OPTIMIZERS (TOP ROW)
+  \node[boxI] (iopt) at (2.8, 7.60) {
+    \guillemotleft interface\guillemotright\\\textbf{IOptimizer} {\tiny(Strategy)}
+    \nodepart{second} \texttt{\#\_lr: float}
+    \nodepart{third}
+    \texttt{+lr(): float}\\
+    \texttt{+step(params)*: None}\\
+    \texttt{+zero\_grad(params): None}
+  };
+  \node[boxB] (sgd) at (7.0, 7.60) {
+    \textbf{SGD} {\tiny(R7)}
+    \nodepart{second}
+    \texttt{-\_momentum: float}\\
+    \texttt{-\_velocities: dict[int, arr]}
+    \nodepart{third}
+    \texttt{+momentum(): float}\\
+    \texttt{+step(params): None}
+  };
+  \node[boxB] (adam) at (11.0, 7.60) {
+    \textbf{Adam} {\tiny(R7)}
+    \nodepart{second}
+    \texttt{-\_beta1, -\_beta2, -\_eps}\\
+    \texttt{-\_m, -\_v: dict[int, arr]}\\
+    \texttt{-\_t: int}
+    \nodepart{third}
+    \texttt{+beta1/beta2/eps/t()}\\
+    \texttt{+step(params): None}
+  };
+  \node[boxX] (rms) at (14.8, 7.60) {
+    \guillemotleft extension\guillemotright\\\textbf{RMSprop} {\tiny(R7)}
+    \nodepart{second}
+    \texttt{-\_rho, -\_eps: float}\\
+    \texttt{-\_sq\_avg: dict[int, arr]}
+    \nodepart{third}
+    \texttt{+rho() / +eps() / +sq\_avg()}\\
+    \texttt{+step(params): None}
+  };
+  \node[boxB] (ofac) at (18.2, 7.60) {
+    \textbf{OptimizerFactory}
+    \nodepart{second} \texttt{-\_registry: dict}
+    \nodepart{third}
+    \texttt{+register(n)\$}\\
+    \texttt{+create(n, **kw)\$}\\
+    \texttt{+from\_config(cfg)\$}
+  };
+
+  \draw[rea] (sgd.west) -- (iopt.east);
+  \draw[rea] (adam.north west) to[bend right=12] (iopt.north east);
+  \draw[rea] (rms.north) to[bend right=14] (iopt.north);
+  \draw[dep] (ofac.north) to[bend right=18] node[rlbl,above,fill=white,inner sep=1pt]{\tiny creates} (iopt.north west);
+
+  % TRAINER & HISTORY (MIDDLE ROW — lowered so refA has clean space!)
+  \node[boxG] (refA) at (9.1, 5.45) {\guillemotleft Phân hệ A\guillemotright\quad \textbf{Layer, ILossFunction, IModelRepository}};
+
+  \node[boxB] (hist) at (2.8, 3.25) {
+    \textbf{TrainingHistory}
+    \nodepart{second} \texttt{-\_records: list[dict]}
+    \nodepart{third}
+    \texttt{+records(): list[dict]}\\
+    \texttt{+record(metrics): None}\\
+    \texttt{+get\_metric(name): list[float]}\\
+    \texttt{+to\_dict() / +latest() / +clear()}
+  };
+
+  \node[boxB] (trainer) at (9.1, 3.25) {
+    \textbf{Trainer} {\tiny(Context / Subject)}
+    \nodepart{second}
+    \texttt{-\_model: Layer}\\
+    \texttt{-\_loss: ILossFunction}\\
+    \texttt{-\_optimizer: IOptimizer}\\
+    \texttt{-\_callbacks: list[ICallback]}\\
+    \texttt{-\_history: TrainingHistory}\\
+    \texttt{-\_stop\_requested: bool}
+    \nodepart{third}
+    \texttt{+add\_callback(cb): None}\\
+    \texttt{+request\_stop(): None}\\
+    \texttt{+evaluate(data\_loader): dict}\\
+    \texttt{+fit(train, epochs, val): History}
+  };
+
+  \node[boxI] (icb) at (15.5, 3.25) {
+    \guillemotleft interface\guillemotright\\\textbf{ICallback} {\tiny(Observer)}
+    \nodepart{second} \texttt{\#\_trainer: Trainer}
+    \nodepart{third}
+    \texttt{+trainer() / +set\_trainer(t)}\\
+    \texttt{+on\_train\_begin(logs): None}\\
+    \texttt{+on\_epoch\_end(ep, logs): None}\\
+    \texttt{+on\_train\_end(logs): None}
+  };
+
+  % CALLBACKS (BOTTOM ROW)
+  \node[boxB] (logcb) at (2.5, -0.35) {
+    \textbf{LoggingCallback}
+    \nodepart{second}
+    \texttt{-\_logger: Logger}\\
+    \texttt{-\_level: int}
+    \nodepart{third}
+    \texttt{+on\_train\_begin/end()}\\
+    \texttt{+on\_epoch\_end(ep, logs)}
+  };
+
+  \node[boxB] (escb) at (7.0, -0.35) {
+    \textbf{EarlyStopping} {\tiny(R8)}
+    \nodepart{second}
+    \texttt{-\_patience: int; -\_min\_delta: float}\\
+    \texttt{-\_monitor: str; -\_restore\_best: bool}\\
+    \texttt{-\_best, -\_best\_epoch, -\_wait}\\
+    \texttt{-\_best\_weights: dict; -\_restored}
+    \nodepart{third}
+    \texttt{+on\_train\_begin/end()}\\
+    \texttt{+on\_epoch\_end(ep, logs)}
+  };
+
+  \node[boxB] (ckcb) at (12.0, -0.35) {
+    \textbf{CheckpointCallback}
+    \nodepart{second}
+    \texttt{-\_repository: IModelRepository}\\
+    \texttt{-\_save\_path: str; -\_monitor: str}\\
+    \texttt{-\_save\_best\_only: bool; -\_best}
+    \nodepart{third}
+    \texttt{+on\_train\_begin()}\\
+    \texttt{+on\_epoch\_end(ep, logs)}
+  };
+
+  \node[boxX] (csvcb) at (17.1, -0.35) {
+    \guillemotleft extension\guillemotright\\\textbf{CsvLoggerCallback}
+    \nodepart{second}
+    \texttt{-\_filepath: Path; -\_append: bool}\\
+    \texttt{-\_fieldnames: list[str]}\\
+    \texttt{-\_rows\_written: int; -\_logger}
+    \nodepart{third}
+    \texttt{+filepath/append/fieldnames/rows}\\
+    \texttt{+on\_train\_begin/end/epoch\_end()}
+  };
+
+  % Relationships (clean routing!)
+  \draw[comp] (trainer.west) -- node[rlbl,above]{\texttt{\_history}} (hist.east);
+  \draw[agg] (trainer.north west) to[bend left=18] node[rlbl,left]{\tiny B$\to$A} (iopt.south);
+  \draw[agg] (trainer.north) -- (refA.south);
+  \draw[agg] (trainer.east) -- node[rlbl,above]{\texttt{\_callbacks}} (icb.west);
+  \draw[assoc] (icb.south west) to[bend left=18] node[rlbl,below]{\texttt{\_trainer}} (trainer.south east);
+
+  \draw[rea] (logcb.north) -- (icb.south west);
+  \draw[rea] (escb.north east) to[bend right=6] (icb.south west);
+  \draw[rea] (ckcb.north) -- (icb.south);
+  \draw[rea] (csvcb.north) -- (icb.south east);
+  \draw[dep, draw=hustred!80] (ckcb.north west) to[bend left=22] node[rlbl,pos=0.45,left=2pt,fill=white,inner sep=1pt,text=hustred]{\tiny repo} (refA.south east);
+
+  \begin{scope}[on background layer]
+    \draw[dashed, pkgBbdr!55, rounded corners=4pt, fill=pkgB!20] (0.5, 6.20) rectangle (19.9, 10.65);
+    \node[font=\tiny\sffamily\bfseries, text=pkgBbdr, anchor=north west] at (0.65, 10.55) {\texttt{nnlib.optim} (5)};
+    \draw[dashed, pkgBbdr!55, rounded corners=4pt, fill=pkgB!15] (0.5, -2.10) rectangle (19.9, 5.95);
+    \node[font=\tiny\sffamily\bfseries, text=pkgBbdr, anchor=north west] at (0.65, 5.85) {\texttt{nnlib.training} (7)};
+  \end{scope}
+
+\end{tikzpicture}
+\end{document}
