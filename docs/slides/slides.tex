@@ -110,7 +110,7 @@
 \end{frame}
 
 % Slide 1.3: Bang dac ta UC1-UC8
-\begin{frame}{Đặc tả 8 Use Case (UC1--UC8)}{Phân chia cân bằng 4 / 4 --- ánh xạ 1--1 tới 4 Controller}
+\begin{frame}{Đặc tả 8 Use Case (UC1--UC8)}{Phân bổ giữa 2 phân hệ và 4 Controller}
   \scriptsize
   \renewcommand{\arraystretch}{1.11}
   \begin{tabularx}{\textwidth}{@{}c l l c X l@{}}
@@ -151,11 +151,11 @@
     \bottomrule
   \end{tabularx}
   \vskip 0.25em
-  {\scriptsize \textit{*4 lớp mở rộng (OCP): \texttt{LeakyReLU}, \texttt{Flatten} (A), \texttt{RMSprop}, \texttt{CsvLoggerCallback} (B). Khớp 100\% AST qua \texttt{test\_uml\_sync.py}.}}
+  {\scriptsize \textit{*4 lớp mở rộng (OCP): \texttt{LeakyReLU}, \texttt{Flatten} (A), \texttt{RMSprop}, \texttt{CsvLoggerCallback} (B). Đồng bộ với sơ đồ qua \texttt{test\_uml\_sync.py}.}}
 \end{frame}
 
 % Slide 1.5: 12 Business Rules
-\begin{frame}{12 quy tắc nghiệp vụ (Business Logic)}{\texttt{\# Rule R1--R12} gắn trực tiếp vào mã nguồn \texttt{src/} để dễ truy vết}
+\begin{frame}{12 quy tắc nghiệp vụ (Business Logic)}{Các ràng buộc \texttt{R1--R12} xuyên suốt lõi \texttt{nnlib} và ứng dụng \texttt{digitapp}}
   \begin{columns}[T]
     \begin{column}{0.49\textwidth}
       \scriptsize
@@ -184,47 +184,12 @@
   \end{columns}
 \end{frame}
 
-% Slide 1.6: Ranh gioi & Phan cong
-\begin{frame}{Ranh giới giao diện \& Phân công nhóm}{Phát triển song song sau khi chốt hợp đồng \texttt{v0.1-contract}}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \begin{block}{\small Phân hệ A --- Trần Tuấn Anh (202418834)}
-        \scriptsize
-        \begin{itemize}[itemsep=2pt, topsep=2pt]
-          \item Lõi \texttt{nnlib}: \texttt{tensor, exceptions, initializers, layers, losses, gradcheck, models, io} + \texttt{ModelController}.
-          \item Use Case: \textbf{UC1--UC4} $\mid$ \textbf{31 lớp}.
-          \item Mẫu thiết kế: \textbf{Composite, Factory}, Builder, Repository.
-          \item Mở rộng: \texttt{LeakyReLU}, \texttt{Flatten} (0 dòng sửa cũ).
-          \item Sơ đồ: Use Case, UML 46/66, Tuần tự (1), (2A/2B).
-          \item Thực nghiệm: \textbf{E1--E5}, 50 ảnh \texttt{a}, báo cáo \& slide.
-        \end{itemize}
-      \end{block}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{block}{\small Phân hệ B --- Nguyễn Minh Hà (202418890)}
-        \scriptsize
-        \begin{itemize}[itemsep=2pt, topsep=2pt]
-          \item \texttt{optim, training, data, metrics, config, predictor}, 3 Controller còn lại, \texttt{cli, gui} (MVP).
-          \item Use Case: \textbf{UC5--UC8} $\mid$ \textbf{35 lớp}.
-          \item Mẫu thiết kế: \textbf{Strategy, Observer}, MVP.
-          \item Mở rộng: \texttt{RMSprop}, \texttt{CsvLoggerCallback} (0 dòng sửa cũ).
-          \item Sơ đồ: Tuần tự (3), (4) khớp log DEBUG/INFO.
-          \item Thực nghiệm: \textbf{E6} (100 ảnh), 50 ảnh \texttt{b}, \texttt{build\_exe.py}, \texttt{README}.
-        \end{itemize}
-      \end{block}
-    \end{column}
-  \end{columns}
-  \vskip 0.4em
-  \centering
-  {\footnotesize \textbf{Quy trình:} GitHub Flow + PR duyệt chéo ($\ge$ 22 PR) $\bullet$ \texttt{ruff} + \texttt{black} + \texttt{pytest} (300/300) $\bullet$ Test AST I2 cấm import ngược \texttt{nnlib $\not\to$ digitapp/PIL/tkinter}.}
-\end{frame}
-
 %% ==============================================================================
 \section[Thiết kế]{Thiết kế kiến trúc \& UML}
 %% ==============================================================================
 
 % Slide 2.1: Kien truc 4 tang
-\begin{frame}{Kiến trúc phân tầng 4 tầng \& Ràng buộc AST (I2)}{Khớp 1--1 với cấu trúc package trong \texttt{src/}}
+\begin{frame}{Kiến trúc phân tầng 4 tầng \& Ràng buộc AST (I2)}{Tổ chức theo cấu trúc package trong \texttt{src/}}
   \begin{columns}[c]
     \begin{column}{0.68\textwidth}
       \centering
@@ -261,7 +226,7 @@
 \end{frame}
 
 % Slide 2.2b: 5 loai quan he UML & lien ket xuyen phan he A <-> B (Checklist #6)
-\begin{frame}{5 loại quan hệ UML \& Liên kết xuyên phân hệ A $\leftrightarrow$ B}{Đối chiếu Checklist \#6 --- đủ 5 quan hệ chuẩn và điểm chạm qua hợp đồng giao tiếp}
+\begin{frame}{5 loại quan hệ UML \& Liên kết xuyên phân hệ A $\leftrightarrow$ B}{5 quan hệ chuẩn và các điểm kết nối qua hợp đồng giao tiếp}
   \scriptsize
   \renewcommand{\arraystretch}{1.11}
   \begin{tabularx}{\textwidth}{@{}L{2.5cm} C{1.3cm} X@{}}
@@ -370,7 +335,7 @@
 \end{frame}
 
 % Slide 2.15a: 4 Design Patterns & co che phoi hop (Checklist #9-#11)
-\begin{frame}{4 Design Pattern GoF\nocite{gamma1994gof} \& Cơ chế phối hợp khi chạy}{Checklist \#9--\#11 --- Lý do chọn, vai trò lớp GoF và luồng ủy quyền đa hình lúc chạy}
+\begin{frame}{4 Design Pattern GoF\nocite{gamma1994gof} \& Cơ chế phối hợp khi chạy}{Lý do chọn, vai trò lớp GoF và luồng ủy quyền đa hình lúc chạy}
   \tiny
   \renewcommand{\arraystretch}{1.22}
   \begin{tabularx}{\textwidth}{@{}L{1.55cm} c L{4.1cm} X@{}}
@@ -385,12 +350,12 @@
   \end{tabularx}
   \vskip 0.35em
   \begin{block}{\footnotesize Kiểm chứng cơ chế phối hợp trong bộ test}
-    \scriptsize Đã đối chiếu trực tiếp qua docstring \texttt{"Vai trò: ..."} trong mã nguồn và kiểm thử tự động \textbf{T10} (\texttt{Sequential} lồng nhau), \textbf{T11} (\texttt{LayerFactory}), \textbf{T13--T15} (\texttt{SGD/Adam/OptimizerFactory}), \textbf{T16--T17} (thứ tự callback \& \texttt{EarlyStopping}).
+    \scriptsize Kiểm chứng qua các bài test tự động \textbf{T10} (\texttt{Sequential} lồng nhau), \textbf{T11} (\texttt{LayerFactory}), \textbf{T13--T15} (\texttt{SGD/Adam/OptimizerFactory}), \textbf{T16--T17} (thứ tự callback \& \texttt{EarlyStopping}).
   \end{block}
 \end{frame}
 
 % Slide 2.15b: 4 bai mo rong OCP & danh gia mau (Checklist #12)
-\begin{frame}{4 Bài mở rộng OCP (0 dòng sửa mã cũ) \& Đánh giá mẫu}{Checklist \#12 --- Chứng minh mở rộng trực tiếp trên code bằng \texttt{git show --stat}}
+\begin{frame}{4 Bài mở rộng OCP (0 dòng sửa mã cũ) \& Đánh giá mẫu}{Mở rộng trực tiếp bằng lớp mới, kèm đánh giá ưu nhược điểm thực tế}
   \scriptsize
   \renewcommand{\arraystretch}{1.16}
   \begin{tabularx}{\textwidth}{@{}L{2.0cm} c L{3.0cm} c X@{}}
@@ -441,7 +406,7 @@
       \begin{itemize}[itemsep=1.5pt, topsep=2pt]
         \item \texttt{config/config.json}: tách 4 khối \texttt{data, model, training, app}.
         \item \texttt{models/mnist\_mlp.\{json,npz\}}: 1,8 KB + 429 KB (\textbf{98,04\%} test).
-        \item \texttt{src/nnlib/}: lõi thuần NumPy (31 lớp A + 12 lớp B).
+        \item \texttt{src/nnlib/}: lõi thuần NumPy (30 lớp A + 12 lớp B).
         \item \texttt{src/digitapp/}: dữ liệu, metrics, controllers, CLI, GUI MVP.
         \item \texttt{scripts/}: tải MNIST, E1--E6, \texttt{build\_exe.py}.
         \item \texttt{tests/}: 47 tệp kiểm thử (\textbf{300 ca test}).
@@ -461,7 +426,7 @@
 \end{frame}
 
 % Slide 3.1b: Giao dien GUI thuc te & Ket qua dong goi .exe (UC7, Checklist #17)
-\begin{frame}{Giao diện GUI thực tế (MVP) \& Kết quả đóng gói \texttt{.exe}}{UC7, Checklist \#17 --- Minh họa ảnh chụp ứng dụng thật và thông số bản phát hành}
+\begin{frame}{Giao diện GUI thực tế (MVP) \& Kết quả đóng gói \texttt{.exe}}{Ảnh chụp ứng dụng thật và thông số bản phát hành}
   \begin{columns}[c]
     \begin{column}{0.48\textwidth}
       \centering
@@ -545,7 +510,7 @@
   \end{columns}
   \vskip 0.35em
   \centering
-  {\footnotesize Cả Adam ($\ge 97\%$) lẫn SGD ($\ge 95\%$) đều vượt chỉ tiêu; TB $\approx 1{,}0$ s/epoch trên CPU NumPy. Mô hình đóng gói \texttt{models/mnist\_mlp} đạt \textbf{98,04\%}.}
+  {\footnotesize Adam đạt \textbf{97,72\%}, SGD đạt \textbf{97,43\%}; TB $\approx 1{,}0$ s/epoch trên CPU NumPy. Mô hình đóng gói \texttt{models/mnist\_mlp} đạt \textbf{98,04\%}.}
 \end{frame}
 
 % Slide 3.5: E3 - E5
@@ -614,9 +579,7 @@
 %% ------------------------------------------------------------- Trang cam on
 \begin{hustdarkframe}
   \centering
-  {\fontsize{28}{32}\selectfont\bfseries\color{white} CẢM ƠN THẦY CÔ \& CÁC BẠN ĐÃ LẮNG NGHE!}\\[10pt]
-  {\large\color{white!88} Hỏi đáp \& Demo trực tiếp --- Nhóm 99 $\bullet$ Lập trình hướng đối tượng (12-2026)}\\[12pt]
-  {\small\color{white!78} Trần Tuấn Anh (202418834) \quad $\bullet$ \quad Nguyễn Minh Hà (202418890)}
+  {\fontsize{28}{34}\selectfont\bfseries\color{white} CẢM ƠN THẦY CÔ \& CÁC BẠN\\ĐÃ LẮNG NGHE!}
 \end{hustdarkframe}
 
 \end{document}
