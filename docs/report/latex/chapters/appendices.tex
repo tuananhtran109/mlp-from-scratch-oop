@@ -156,8 +156,59 @@ Kiến trúc đóng gói & 4 tầng: giao diện $\rightarrow$ ứng dụng $\ri
 \section{Ứng dụng AI trong quá trình thực hiện}
 Trong quá trình thực hiện đề tài, nhóm sử dụng công cụ AI như một trợ lý hỗ trợ học tập và phát triển phần mềm, bao gồm:
 \begin{itemize}[itemsep=1pt]
-  \item Gợi ý rà soát cấu trúc module, quy tắc kiểm thử kiến trúc AST và khung docstring tiếng Việt.
-  \item Hỗ trợ sinh ca kiểm thử đơn vị biên, script vẽ biểu đồ Matplotlib từ kết quả thực nghiệm E1--E6, chuyển sơ đồ UML Mermaid sang vector TikZ và rà soát trình bày báo cáo/slide LaTeX.
-  \item Hỗ trợ kiểm tra đồng bộ giữa sơ đồ UML Mermaid với mã nguồn \texttt{src/}.
+  \item \textbf{Lên kế hoạch:} từ yêu cầu đề tài và tệp \texttt{Checklist\_BTL\_LTHDT\_v2.xlsx}, nhờ AI gợi ý lộ trình và phân rã đầu việc Tuần 1 cho từng thành viên.
+  \item \textbf{Kiểm tra kết quả đã thực hiện:} đối chiếu cấu trúc repo GitHub, nội dung hợp đồng giao tiếp \texttt{CONTRIBUTING.md} và chạy lại kiểm thử/lint trên mã nguồn đã chỉnh sửa.
+  \item \textbf{Hỗ trợ viết code và phản biện AI:} sinh khung mã nguồn và ca kiểm thử biên, nhưng nhóm luôn tự chạy thử các tình huống biên để phát hiện lỗi (như \texttt{dtype=np.int32}, nạp trọng số dở dang) và yêu cầu AI sửa lại đúng quy ước dự án.
 \end{itemize}
 \textbf{Cách nhóm kiểm soát kết quả:} Toàn bộ mã nguồn do nhóm kiểm chứng trực tiếp bằng \texttt{pytest} đạt 300/300 test pass, kiểm tra đạo hàm số học \texttt{float64} với sai số $<10^{-5}$, chạy thực nghiệm thật trên dữ liệu MNIST và 100 ảnh vẽ tay tự thu thập, cùng kiểm tra quy chuẩn \texttt{ruff}/\texttt{black} và duyệt chéo Pull Request trước khi gộp vào \texttt{develop}.
+
+\subsection{Minh chứng dùng AI hỗ trợ lên kế hoạch}
+\begin{figure}[H]
+  \centering
+  \setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.5pt}
+  {\color{gray!70}\fbox{\includegraphics[width=0.80\textwidth,height=0.41\textheight,keepaspectratio]{../figures/fig_ai_01_plan.jpg}}}
+\end{figure}
+
+\subsection{Minh chứng dùng AI kiểm tra kết quả đã thực hiện}
+\begin{figure}[H]
+  \centering
+  \setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.5pt}
+  {\color{gray!70}\fbox{\includegraphics[width=0.80\textwidth,height=0.41\textheight,keepaspectratio]{../figures/fig_ai_02_check_stage1.jpg}}}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.5pt}
+  {\color{gray!70}\fbox{\includegraphics[width=0.80\textwidth,height=0.41\textheight,keepaspectratio]{../figures/fig_ai_03_check_contributing.jpg}}}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.5pt}
+  {\color{gray!70}\fbox{\includegraphics[width=0.80\textwidth,height=0.41\textheight,keepaspectratio]{../figures/fig_ai_04_check_contract.jpg}}}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.5pt}
+  {\color{gray!70}\fbox{\includegraphics[width=0.80\textwidth,height=0.41\textheight,keepaspectratio]{../figures/fig_ai_05_check_code.jpg}}}
+\end{figure}
+
+\subsection{Minh chứng hỗ trợ viết code và phản biện AI}
+\begin{figure}[H]
+  \centering
+  \setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.5pt}
+  {\color{gray!70}\fbox{\includegraphics[width=0.80\textwidth,height=0.41\textheight,keepaspectratio]{../figures/fig_ai_06_critique_parameter.jpg}}}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.5pt}
+  {\color{gray!70}\fbox{\includegraphics[width=0.80\textwidth,height=0.41\textheight,keepaspectratio]{../figures/fig_ai_07_critique_state_dict.jpg}}}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.5pt}
+  {\color{gray!70}\fbox{\includegraphics[width=0.80\textwidth,height=0.41\textheight,keepaspectratio]{../figures/fig_ai_08_critique_dense.jpg}}}
+\end{figure}
