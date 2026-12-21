@@ -580,29 +580,29 @@
   \end{columns}
 \end{frame}
 
-% Slide 3.7: Git, Demo & Ket luan
-\begin{frame}{Thống kê Git, Kịch bản Demo 7 bước \& Hướng phát triển}{90 commit (67 không merge) sau khi hợp nhất \texttt{.mailmap}}
-  \begin{columns}[c]
-    \begin{column}{0.49\textwidth}
-      \centering
-      \includegraphics[width=\textwidth]{\figdir/fig_git_commits.png}
-      \vskip 0.25em
-      {\tiny \textbf{Hạn chế:} chỉ MLP chữ số đơn trên CPU; chưa augmentation xoay nghiêng (recall số \texttt{1}, \texttt{9} đạt 60\%).}
+% Slide 3.7: Han che & Huong phat trien
+\begin{frame}{Hạn chế \& Hướng phát triển}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{\small Hạn chế hiện tại}
+        \small
+        \begin{itemize}[itemsep=5pt, topsep=4pt]
+          \item Chỉ hỗ trợ mạng MLP cho ảnh chữ số đơn ($28\times28$); chưa hỗ trợ tách nhiều chữ số liền nhau.
+          \item Toàn bộ tính toán chạy trên CPU bằng NumPy ($\approx 1{,}0$ s/epoch trên MNIST), chưa tận dụng GPU.
+          \item Chưa áp dụng tăng cường dữ liệu (data augmentation) xoay nghiêng/dịch chuyển khi huấn luyện, nên recall chữ số \texttt{1} và \texttt{9} vẽ tay đạt 60\%.
+        \end{itemize}
+      \end{block}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \scriptsize
-      \textbf{Kịch bản Demo 7 bước khi bảo vệ:}
-      \begin{enumerate}[itemsep=1.5pt, topsep=2pt]
-        \item Khởi động GUI (\texttt{.exe} hoặc \texttt{python -m digitapp.gui}).
-        \item Nhấn Dự đoán khi canvas trống (\textbf{Rule R12}).
-        \item Vẽ \texttt{0}, \texttt{7} rõ nét (\textbf{R10, R11}, 10 thanh xác suất).
-        \item Vẽ nét mơ hồ $\to$ báo ``Không chắc chắn''.
-        \item Mở ảnh PNG từ đĩa qua giao diện GUI.
-        \item Chạy \texttt{cli predict} \& \texttt{cli evaluate}.
-        \item Chạy \texttt{pytest -q} (300/300) \& \texttt{test\_uml\_sync.py}.
-      \end{enumerate}
-      \vskip 0.3em
-      \textbf{Hướng phát triển:} \texttt{Conv2D/MaxPool2D/BatchNorm} (dùng sẵn \texttt{Flatten}), augmentation $\pm 15^\circ$, nhận diện nhiều chữ số \& lưu lịch sử dự đoán, CI GitHub Actions.
+      \begin{block}{\small Hướng phát triển}
+        \small
+        \begin{itemize}[itemsep=5pt, topsep=4pt]
+          \item Bổ sung \texttt{Conv2D}, \texttt{MaxPool2D}, \texttt{BatchNorm} theo nguyên lý Open-Closed (tái sử dụng lớp \texttt{Flatten} có sẵn).
+          \item Thêm augmentation xoay nhẹ $\pm 15^\circ$, co giãn và dịch ngẫu nhiên để cải thiện độ chính xác ảnh vẽ nghiêng.
+          \item Hỗ trợ nhận diện nhiều chữ số liên tiếp và lưu lịch sử dự đoán trên giao diện GUI.
+          \item Tự động hóa CI GitHub Actions (\texttt{pytest}, \texttt{ruff}, đóng gói \texttt{.exe}).
+        \end{itemize}
+      \end{block}
     \end{column}
   \end{columns}
 \end{frame}
