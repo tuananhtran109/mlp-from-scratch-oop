@@ -1,0 +1,237 @@
+%% ============================================================================
+%% CHUONG 4: THIET KE KIEN TRUC VA UML
+%% ============================================================================
+\section{Thiết kế kiến trúc và UML}\label{sec:thietke}
+
+\subsection{Kiến trúc phân tầng 4 tầng}
+Hệ thống tuân thủ kiến trúc phân tầng nghiêm ngặt gồm 4 tầng một chiều từ trên xuống dưới như minh họa ở Hình~\ref{fig:arch}. Mọi tầng phía trên chỉ gọi giao diện công khai của tầng kế cận hoặc tầng hạ tầng thông qua hợp đồng trừu tượng theo nguyên lý đảo ngược phụ thuộc.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  layer/.style={draw=hustblue!80!black, thick, rounded corners=4pt, minimum width=15.0cm, minimum height=1.35cm, inner xsep=8pt, inner ysep=5pt, align=center, font=\small},
+  arr/.style={-{Stealth[length=6pt,width=5pt]}, very thick, draw=hustred!85!black},
+  lbl/.style={font=\scriptsize\itshape, text=codegray, fill=white, inner sep=1.5pt}
+]
+  \node[layer, fill=layerbg1] (l1) at (0,5.25) {\textbf{TẦNG 1 --- GIAO DIỆN: \texttt{digitapp.cli}, \texttt{digitapp.gui}}\\[-1pt]
+    \footnotesize \texttt{CliApp}: \texttt{train}, \texttt{evaluate}, \texttt{predict} \quad$\bullet$\quad GUI Tkinter MVP: \texttt{DrawingCanvasView}, \texttt{RecognitionPresenter}, \texttt{DigitRecognizerApp}};
+  \node[layer, fill=layerbg2] (l2) at (0,3.50) {\textbf{TẦNG 2 --- ỨNG DỤNG / CONTROLLERS: \texttt{digitapp.controllers}}\\[-1pt]
+    \footnotesize \texttt{ModelController} A: UC1--4 \quad$\bullet$\quad \texttt{TrainController} B: UC5 \quad$\bullet$\quad \texttt{EvaluateController} B: UC6 \quad$\bullet$\quad \texttt{RecognitionController} B: UC7--8};
+  \node[layer, fill=layerbg3, minimum height=1.55cm] (l3) at (0,1.70) {\textbf{TẦNG 3 --- LÕI NGHIỆP VỤ: \texttt{nnlib.*}, \texttt{digitapp.data/metrics/predictor}}\\[1pt]
+    \footnotesize \textbf{A:} \texttt{Tensor, Parameter, Layer, Dense, Activation, Dropout, Flatten, Sequential, Losses, GradCheck}\\[-1pt]
+    \footnotesize \textbf{B:} \texttt{SGD, Adam, RMSprop, Trainer, Callbacks, MnistDataset, DataLoader, Preprocessor, Predictor}};
+  \node[layer, fill=layerbg4] (l4) at (0,-0.05) {\textbf{TẦNG 4 --- HẠ TẦNG \& LƯU TRỮ: \texttt{nnlib.io}, \texttt{digitapp.config}, \texttt{digitapp.common}}\\[-1pt]
+    \footnotesize \texttt{IModelRepository / NpzModelRepository} \quad$\bullet$\quad \texttt{AppConfig} (\texttt{config.json}) \quad$\bullet$\quad \texttt{paths.py}: \texttt{resource\_path / writable\_path}};
+
+  \draw[arr] (l1.south) -- node[lbl, right=6pt]{chỉ gọi Controller, kiểm tra bởi test AST I2} (l2.north);
+  \draw[arr] (l2.south) -- node[lbl, right=6pt]{điều phối \texttt{nnlib} \& \texttt{digitapp} qua interface} (l3.north);
+  \draw[arr] (l3.south) -- node[lbl, right=6pt]{đọc/ghi nguyên tử qua \texttt{IModelRepository}} (l4.north);
+
+  % Side constraint bar (tu dong bam ngoai mep phai hop rong nhat l2)
+  \path (l2.east) ++(0.45cm, 0) coordinate (bar_x);
+  \draw[dashed, very thick, draw=codegreen!85!black] (bar_x |- l1.north) -- (bar_x |- l4.south);
+  \node[rotate=-90, font=\scriptsize\bfseries, text=codegreen!85!black, anchor=south] at ([xshift=0.35cm]bar_x |- l2.south)
+    {Cấm tuyệt đối: \texttt{nnlib} $\not\to$ \texttt{digitapp / PIL / tkinter}};
+\end{tikzpicture}%
+}
+\caption{Kiến trúc phân tầng 4 tầng khớp 1--1 với cấu trúc package trong \texttt{src/}}\label{fig:arch}
+\end{figure}
+
+\subsection{Luồng hoạt động tổng thể từ huấn luyện đến suy luận}
+Hình~\ref{fig:pipeline} tóm tắt chu trình xử lý xuyên suốt hai giai đoạn chính của hệ thống gồm \textbf{huấn luyện ngoại tuyến} từ tệp nhị phân MNIST tới mô hình \texttt{models/mnist\_mlp.\{json,npz\}}, và \textbf{nhận diện trực tuyến} từ nét vẽ tay $280\times 280$ hoặc tệp ảnh tới nhãn chữ số cùng phân phối 10 xác suất.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=0.45cm and 0.48cm,
+  blk/.style={draw=hustblue, thick, fill=pkgA, rounded corners=3pt, font=\scriptsize\sffamily, align=center, minimum width=2.25cm, minimum height=0.92cm, inner sep=3pt},
+  blkB/.style={draw=pkgBbdr, thick, fill=pkgB, rounded corners=3pt, font=\scriptsize\sffamily, align=center, minimum width=2.25cm, minimum height=0.92cm, inner sep=3pt},
+  blkG/.style={draw=pkgIbdr, thick, fill=pkgI, rounded corners=3pt, font=\scriptsize\sffamily, align=center, minimum width=2.25cm, minimum height=0.92cm, inner sep=3pt},
+  ar/.style={-{Stealth[length=5pt,width=4pt]}, thick, draw=black!75}
+]
+  % Row 1: Training
+  \node[font=\scriptsize\bfseries, text=hustblue, anchor=west] at (-1.1, 1.05) {A. Luồng huấn luyện \& đánh giá trên CLI: UC5, UC6};
+  \node[blkB] (d1) at (0.0, 0.2) {\textbf{MNIST IDX}\\60k train / 10k test};
+  \node[blkB, right=of d1] (d2) {\textbf{Split R9}\\54k train / 6k val};
+  \node[blk,  right=of d2] (d3) {\textbf{Build R5}\\784-128-64-10};
+  \node[blkB, right=of d3] (d4) {\textbf{Trainer.fit}\\Adam + EarlyStop};
+  \node[blkG, right=of d4] (d5) {\textbf{Save R6}\\\texttt{.json + .npz}};
+  \draw[ar] (d1) -- (d2); \draw[ar] (d2) -- (d3); \draw[ar] (d3) -- (d4); \draw[ar] (d4) -- (d5);
+
+  % Row 2: Inference
+  \node[font=\scriptsize\bfseries, text=pkgBbdr, anchor=west] at (-1.1, -1.05) {B. Luồng nhận diện trực tuyến trên GUI và CLI: UC7, UC8};
+  \node[blkB] (i1) at (0.0, -1.9) {\textbf{Ảnh / Canvas}\\280$\times$280 px};
+  \node[blkB, right=of i1] (i2) {\textbf{Empty? R12}\\Kiểm tra nét mực};
+  \node[blkB, right=of i2] (i3) {\textbf{Preprocess R10}\\bbox $\to$ 20 $\to$ 28$\times$28};
+  \node[blk,  right=of i3] (i4) {\textbf{Predictor}\\eval() forward};
+  \node[blkG, right=of i4] (i5) {\textbf{Threshold R11}\\$\ge 0{,}60$ / Top-3};
+  \draw[ar] (i1) -- (i2); \draw[ar] (i2) -- (i3); \draw[ar] (i3) -- (i4); \draw[ar] (i4) -- (i5);
+
+  % Link model artifact from Save to Predictor
+  \draw[ar, dashed, draw=codegreen!85!black] (d5.south) -- ++(0,-0.45) -| (i4.north);
+  \node[font=\tiny\sffamily, text=codegreen!85!black, fill=white, inner sep=1.5pt, anchor=west] at (7.8, -0.71) {nạp \texttt{models/mnist\_mlp}};
+\end{tikzpicture}%
+}
+\caption{Sơ đồ luồng xử lý dữ liệu end-to-end giữa huấn luyện CLI và suy luận GUI/CLI}\label{fig:pipeline}
+\end{figure}
+
+\subsection{Sơ đồ lớp UML tổng thể và đồng bộ mã nguồn}\label{sec:uml}
+Tất cả sơ đồ UML của nhóm đều được lưu bản gốc Mermaid trong \texttt{docs/uml/} và kiểm chứng tự động bằng bài kiểm thử \texttt{tests/unit/test\_uml\_sync.py}. Kiểm thử này phân tích AST của mọi tệp trong \texttt{src/}, trích xuất toàn bộ 66 tên lớp thực tế và khẳng định không có bất kỳ lớp thừa trên sơ đồ hay lớp bị bỏ sót nào.
+
+Để đảm bảo sắc nét và dễ đọc khi in ấn, nhóm kết xuất toàn bộ sơ đồ UML thành đồ họa vector trực tiếp từ mã TikZ chuẩn:
+\begin{itemize}[itemsep=1pt]
+  \item \textbf{Hình~\ref{fig:uml-overview}:} Sơ đồ lớp tổng thể gồm \textbf{46 lớp/interface trọng tâm} bố trí trên 1 trang xoay ngang theo 4 tầng kiến trúc và 3 cụm chức năng UML, tô màu theo vai trò stereotype và thể hiện đầy đủ 5 loại quan hệ UML.
+  \item \textbf{Hình~\ref{fig:uml-sub1}--\ref{fig:uml-sub6}:} Trọn bộ \textbf{6 sơ đồ lớp chi tiết theo từng phân hệ}, bao phủ \textbf{100\% toàn bộ 66/66 lớp} kèm đầy đủ thuộc tính private \texttt{\_ten}, protected \texttt{\#\_ten}, phương thức công khai \texttt{+method()} và kiểu trả về.
+\end{itemize}
+
+\begin{landscape}
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{../figures/uml_overview.pdf}
+  \caption{Sơ đồ lớp UML tổng thể --- 46 lớp/interface trọng tâm theo cấu trúc 4 tầng và 3 cụm chức năng}\label{fig:uml-overview}
+\end{figure}
+\end{landscape}
+
+\subsubsection{Sơ đồ lớp chi tiết theo 6 phân hệ (đầy đủ 66/66 lớp)}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{../figures/uml_sub1_exceptions_tensor.pdf}
+  \caption{UML Phân hệ 1: \texttt{nnlib.exceptions} (5), \texttt{digitapp.exceptions} (3) và \texttt{nnlib.tensor} (2) --- 10 lớp}\label{fig:uml-sub1}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.99\textwidth]{../figures/uml_sub2_layers_init.pdf}
+  \caption{UML Phân hệ 2: \texttt{nnlib.initializers} (4) và \texttt{nnlib.layers} (12, gồm 2 mở rộng) --- 16 lớp}\label{fig:uml-sub2}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{../figures/uml_sub3_loss_grad_io.pdf}
+  \caption{UML Phân hệ 3: \texttt{nnlib.losses} (3), \texttt{gradcheck} (1), \texttt{models} (2) và \texttt{io} (1) --- 7 lớp}\label{fig:uml-sub3}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.99\textwidth]{../figures/uml_sub4_optim_train.pdf}
+  \caption{UML Phân hệ 4: \texttt{nnlib.optim} (5) và \texttt{nnlib.training} (7, gồm 2 mở rộng) --- 12 lớp}\label{fig:uml-sub4}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.99\textwidth]{../figures/uml_sub5_digitapp_core.pdf}
+  \caption{UML Phân hệ 5: \texttt{digitapp.data/metrics/config/predictor} (11) và \texttt{controllers} (5) --- 16 lớp}\label{fig:uml-sub5}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\textwidth]{../figures/uml_sub6_cli_gui.pdf}
+  \caption{UML Phân hệ 6: \texttt{digitapp.cli} (1) và \texttt{digitapp.gui} theo mẫu MVP (4) --- 5 lớp}\label{fig:uml-sub6}
+\end{figure}
+
+Kiểm đếm tổng số lớp trên 6 sơ đồ phân hệ: $10 + 16 + 7 + 12 + 16 + 5 = \mathbf{66}$ \textbf{lớp}, khớp chính xác 100\% với danh mục lớp trích xuất từ \texttt{src/} (xem Phụ lục~\ref{app:classes}).
+
+\subsection{Bảng đối chiếu 5 loại quan hệ UML}
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Đối chiếu đầy đủ 5 loại quan hệ UML trong mã nguồn, in đậm là liên kết xuyên A $\leftrightarrow$ B}\label{tab:uml-rels}
+\begin{tabular}{|L{2.5cm}|C{1.6cm}|L{10.6cm}|}
+\hline
+\textbf{Loại quan hệ} & \textbf{Ký hiệu} & \textbf{Ví dụ thực tế trong mã nguồn} \\ \hline
+\textbf{Kế thừa} & \texttt{<|-\/-} & \texttt{Parameter} $\to$ \texttt{Tensor}; \texttt{Dense, Activation, Dropout, Flatten, Sequential} $\to$ \texttt{Layer}; \texttt{ReLU, Sigmoid, Tanh, Softmax, LeakyReLU} $\to$ \texttt{Activation}; \textbf{\texttt{AppError, DataFormatError, EmptyCanvasError} B $\to$ \texttt{NNError} A}. \\ \hline
+\textbf{Thực thi interface} & \texttt{<|..} & \texttt{MSELoss, CrossEntropyLoss} $\to$ \texttt{ILossFunction}; \texttt{SGD, Adam, RMSprop} $\to$ \texttt{IOptimizer}; \texttt{He, Xavier, Zeros} $\to$ \texttt{IInitializer}; \texttt{NpzModelRepository} $\to$ \texttt{IModelRepository}; \texttt{MnistDataset} $\to$ \texttt{IDataset}; \texttt{DigitPreprocessor, Normalizer, OneHotEncoder} $\to$ \texttt{ITransform}; \texttt{Logging, EarlyStopping, Checkpoint, CsvLogger} $\to$ \texttt{ICallback}; \texttt{DrawingCanvasView} $\to$ \texttt{IRecognitionView}. \\ \hline
+\textbf{Hợp thành} & \texttt{*-\/-} & \texttt{Dense} $\blacklozenge$ \texttt{Parameter}; \texttt{Trainer} $\blacklozenge$ \texttt{TrainingHistory}; \texttt{DataLoader} $\blacklozenge$ \texttt{OneHotEncoder}; \texttt{DigitRecognizerApp} $\blacklozenge$ \texttt{DrawingCanvasView, RecognitionPresenter}. \\ \hline
+\textbf{Kết tập} & \texttt{o-\/-} & \texttt{Sequential} $\lozenge$ \texttt{Layer}; \textbf{\texttt{Trainer, Predictor} B $\lozenge$ \texttt{Layer} A}; \textbf{\texttt{Trainer} B $\lozenge$ \texttt{ILossFunction} A}; \textbf{\texttt{CheckpointCallback, TrainController, EvaluateController, RecognitionController} B $\lozenge$ \texttt{IModelRepository} A}; \textbf{\texttt{TrainController} B $\lozenge$ \texttt{ModelController} A}; \texttt{CliApp} $\lozenge$ 3 Controller. \\ \hline
+\textbf{Phụ thuộc} & \texttt{..>} & \textbf{\texttt{IOptimizer.step} B $\dashrightarrow$ \texttt{Parameter} A}; \textbf{\texttt{Predictor.from\_repository} B $\dashrightarrow$ \texttt{IModelRepository} A}; \texttt{LayerFactory} $\dashrightarrow$ \texttt{Layer, IInitializer}; \texttt{ModelBuilder} $\dashrightarrow$ \texttt{LayerFactory, Sequential}; \texttt{NpzModelRepository} $\dashrightarrow$ \texttt{ModelBuilder, LayerFactory}; \texttt{GradientChecker} $\dashrightarrow$ \texttt{Layer, ILossFunction}. \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Bốn sơ đồ tuần tự khớp log \texttt{DEBUG}/\texttt{INFO}}\label{sec:seq}
+Nhóm xây dựng trọn bộ 4 sơ đồ tuần tự, trong đó sơ đồ 2 tách thành 2A dựng từ JSON và 2B nạp từ \texttt{.json + .npz}; mỗi thành viên chịu trách nhiệm 2 sơ đồ. Thứ tự thông điệp được đối chiếu trực tiếp với dấu vết gọi hàm \texttt{sys.setprofile} và nhật ký \texttt{logging} thực tế khi chạy chương trình.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.99\textwidth]{../figures/seq_1_forward_backward.pdf}
+  \caption{Sơ đồ tuần tự (1): Lan truyền thuận qua \texttt{ModelController} (UC2) và lan truyền ngược qua \texttt{CrossEntropyLoss} $\to$ \texttt{Sequential} (A)}\label{fig:seq1}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{../figures/seq_2a_build_json.pdf}
+  \caption{Sơ đồ tuần tự (2A): Dựng mô hình \texttt{Sequential} từ \texttt{config/config.json} qua \texttt{ModelBuilder} + \texttt{LayerFactory} (UC1, R5 --- A)}\label{fig:seq2a}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{../figures/seq_2b_load_npz.pdf}
+  \caption{Sơ đồ tuần tự (2B): Nạp lại kiến trúc và trọng số nguyên tử từ \texttt{.json + .npz} qua \texttt{NpzModelRepository} (UC4, R6 --- A)}\label{fig:seq2b}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.99\textwidth]{../figures/seq_3_train_uc5.pdf}
+  \caption{Sơ đồ tuần tự (3): Vòng lặp huấn luyện UC5 qua \texttt{TrainController}, \texttt{Trainer}, \texttt{IOptimizer} và \texttt{ICallback} (B)}\label{fig:seq3}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{../figures/seq_4_gui_uc7.pdf}
+  \caption{Sơ đồ tuần tự (4): Vẽ tay $\to$ tiền xử lý (R10) $\to$ suy luận (R11) / cảnh báo trống (R12) trên GUI theo mẫu MVP (UC7 --- B)}\label{fig:seq4}
+\end{figure}
+
+\begin{lstlisting}[caption={Nhật ký thực tế mức \texttt{DEBUG}/\texttt{INFO} trích trực tiếp khi chạy các sơ đồ tuần tự (1)--(4)}, label={lst:seq-logs}]
+# ---- Phan he A (So do 1, 2A, 2B) ----
+INFO  digitapp.controllers.model_controller: UC1 build_model thành công: 7 lớp, 6 tham số.
+DEBUG digitapp.controllers.model_controller: UC2 forward hoàn tất với đầu ra shape (2, 2).
+INFO  digitapp.controllers.model_controller: UC4 save_model đã lưu mô hình tới 'demo_mlp'.
+INFO  digitapp.controllers.model_controller: UC4 load_model đã nạp mô hình từ 'demo_mlp'.
+
+# ---- Phan he B (So do 3 - TrainController.train) ----
+INFO  digitapp.controllers.model_controller: UC1 build_model thành công: 2 lớp, 2 tham số.
+INFO  digitapp.training: Bắt đầu huấn luyện (epochs=2).
+INFO  digitapp.training: Epoch 1: train_loss=..., train_acc=..., val_loss=..., val_acc=..., elapsed_s=...
+INFO  digitapp.training: Kết thúc huấn luyện (..., stopped_early=False).
+INFO  digitapp.controllers.model_controller: UC4 save_model đã lưu mô hình tới '...'.
+
+# ---- Phan he B (So do 4 - GUI MVP khi co net ve / R12 canvas trong) ----
+DEBUG digitapp.gui.presenter: RecognitionPresenter: nhận sự kiện dự đoán nét vẽ.
+DEBUG digitapp.controllers.recognition_controller: RecognitionController(UC7): tiền xử lý nét vẽ (center_by_mass=True, auto_invert=False).
+DEBUG digitapp.data.preprocessor: DigitPreprocessor(R10): bbox=(...), resized=(...), center_by_mass=True, shift=(...).
+DEBUG digitapp.predictor: Predictor(R11): digit=..., confidence=..., threshold=0.60, is_confident=...
+# Nhanh else [Rule R12]:
+DEBUG digitapp.controllers.recognition_controller: RecognitionController(R12): canvas trống, bỏ qua suy luận.
+\end{lstlisting}
+
+\subsection{Cấu trúc thư mục dự án và định dạng lưu trữ}
+\begin{lstlisting}[caption={Cấu trúc thư mục thực tế của kho mã \texttt{mlp-from-scratch-oop/}}, label={lst:tree}]
+mlp-from-scratch-oop/
+|-- config/config.json           # Cau hinh data, model, training, app (tach khoi code)
+|-- data/raw/                    # 4 tep IDX .gz goc MNIST (train/test images & labels)
+|-- models/mnist_mlp.{json,npz}  # Mo hinh da huan luyen (1.8 KB JSON + 429 KB NPZ)
+|-- src/
+|   |-- nnlib/                   # Phan he A + optim/training (B) - thuan NumPy
+|   |   |-- tensor.py, gradcheck.py, exceptions.py
+|   |   |-- initializers/        # IInitializer, He, Xavier, Zeros
+|   |   |-- layers/              # Layer, Dense, Activation, Dropout, Flatten, LeakyReLU, Sequential, LayerFactory
+|   |   |-- losses/              # ILossFunction, MSELoss, CrossEntropyLoss
+|   |   |-- models/ & io/        # ModelBuilder, IModelRepository, NpzModelRepository
+|   |   |-- optim/               # IOptimizer, SGD, Adam, RMSprop, OptimizerFactory
+|   |   `-- training/            # Trainer, TrainingHistory, ICallback, Callbacks, CsvLogger
+|   `-- digitapp/                # Ung dung nhan dien chu so (CLI & GUI MVP)
+|       |-- common/paths.py      # resource_path() / writable_path() cho PyInstaller
+|       |-- config/app_config.py # Doc & validate config.json
+|       |-- data/                # IDataset, MnistDataset, ITransform, DataLoader, Preprocessor
+|       |-- metrics/             # ConfusionMatrix
+|       |-- predictor.py         # Prediction, Predictor (R11)
+|       |-- controllers/         # Model, Train, Evaluate, RecognitionController
+|       |-- cli/                 # CliApp (train / evaluate / predict)
+|       `-- gui/                 # IRecognitionView, DrawingCanvasView, Presenter, App
+|-- scripts/                     # download_mnist, run_experiments, run_experiment_e6, build_exe
+|-- tests/                       # 47 tep (unit + integration + test_architecture + test_uml_sync) = 300 test
+`-- docs/                        # uml/ (Mermaid), report/ (E1-E6, figures, LaTeX), slides/
+\end{lstlisting}

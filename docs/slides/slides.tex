@@ -1,0 +1,540 @@
+%% ==============================================================================
+%% SLIDE THUYET TRINH BTL LTHDT — MAU 03 HUST RED 16:9 (LATO)
+%% Phien ban day du: 3 phan (Phan tich | Thiet ke | Dong goi) + TOAN BO so do UML & Tuan tu
+%% Trinh bien dich: LuaLaTeX + Biber
+%% ==============================================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme[
+  color=red,
+  font=lato,
+  titlefont=avantgarde,
+  footerlogo=hust,
+  bar=thin,
+  titlepage=cover,
+  sectionpage=panel,
+  headerright=pagenumber,
+  numbering=fraction,
+  progressbar=on,
+  footermeta=on,
+  framebg=on,
+  lang=vi,
+  dateaddress=on,
+  address={Hà Nội},
+  logolayout=1,
+]{HUST}
+
+\input{hust-setup}
+
+\usepackage[backend=biber,style=numeric,sorting=none,maxcitenames=2,mincitenames=1]{biblatex}
+\addbibresource{refs.bib}
+
+\usetikzlibrary{shapes.geometric}
+\definecolor{hustblue}{HTML}{1B4F72}
+\definecolor{codegreen}{HTML}{1E8449}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+% Duong dan toi thu muc figures dung chung voi bao cao
+\newcommand{\figdir}{../report/figures}
+
+% Hien thi so do full-bleed khong header/footer tren slide [plain]
+\newcommand{\fullbleeddiagram}[1]{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[white] (current page.south west) rectangle (current page.north east);
+    \node[anchor=center, inner sep=0pt] at (current page.center) {%
+      \includegraphics[width=0.985\paperwidth,height=0.97\paperheight,keepaspectratio]{\figdir/#1}%
+    };
+  \end{tikzpicture}%
+}
+
+%% ------------------------------------------------------------- Thong tin nhom
+\title[Thư viện mạng nơ-ron OOP \& Nhận diện chữ số --- LTHĐT]{%
+  {\normalsize LẬP TRÌNH HƯỚNG ĐỐI TƯỢNG}\\[4pt]
+  {\large\bfseries Thư viện mạng nơ-ron OOP\\
+  \& Ứng dụng nhận diện chữ số viết tay}%
+}
+\subtitle{Nhóm 99 --- GVHD: TS. Vũ Thành Nam}
+\author[Trần Tuấn Anh, Nguyễn Minh Hà]{Trần Tuấn Anh (202418834)\texorpdfstring{\quad $\bullet$ \quad}{ - }Nguyễn Minh Hà (202418890)}
+\institute{Khoa Toán - Tin, Đại học Bách khoa Hà Nội}
+\date{Tháng 12, 2026}
+
+\begin{document}
+
+%% ------------------------------------------------------------- Trang bia
+\hustsetup{slogantext={}}
+\begin{frame}[plain,noframenumbering]
+  \titlepage
+\end{frame}
+
+%% ------------------------------------------------------------- Muc luc
+\begin{frame}[noprogressbar]{\husttoctitle}{\husttocsubtitle}
+  \tableofcontents[hideallsubsections]
+\end{frame}
+
+%% ==============================================================================
+\section[Phân tích]{Phân tích bài toán}
+%% ==============================================================================
+
+% Slide 1.1: Tong quan & Actors
+\begin{frame}{Nghiệp vụ, Mục tiêu \& Tác nhân (Actor)}{Bài toán mạng MLP viết từ đầu bằng Python + NumPy}
+  \begin{columns}[c]
+    \begin{column}{0.76\textwidth}
+      \small
+      \textbf{Nghiệp vụ cốt lõi:} Tự xây thư viện mạng nơ-ron đa tầng (\texttt{nnlib}) bằng \textbf{Python 3.10+ \& NumPy} (không dùng PyTorch, TensorFlow, scikit-learn) kèm ứng dụng \textbf{CLI \& GUI Tkinter} (\texttt{digitapp}) nhận diện chữ số viết tay MNIST\cite{lecun1998mnist}.
+      \vskip 0.3em
+      \textbf{Hai tác nhân (Actors):}
+      \begin{itemize}[itemsep=1.5pt, topsep=1pt]
+        \item \textbf{Nhà phát triển (Developer / A):} dùng \texttt{nnlib} qua \texttt{ModelController} để dựng mạng JSON, kiểm tra gradient và lưu/nạp mô hình (UC1--UC4).
+        \item \textbf{Người dùng cuối (End User / B):} dùng \texttt{digitapp} qua CLI/GUI để huấn luyện, đánh giá tập test và nhận diện chữ số (UC5--UC8).
+      \end{itemize}
+      \vskip 0.25em
+      \scriptsize
+      \begin{tasks}[label=\hustitemsq{\arabic*}, label-width=16pt, item-indent=20pt, label-format={\bfseries\color{white}}](2)
+        \task MNIST: Adam \textbf{97,72\%} / model \textbf{98,04\%}
+        \task Gradcheck \texttt{float64} $< 10^{-5}$
+        \task \textbf{66 lớp OOP}, 4 Design Pattern
+        \task \textbf{300/300 test pass}, 90 commit Git
+      \end{tasks}
+    \end{column}
+    \begin{column}{0.20\textwidth}
+      \centering
+      \includegraphics[width=0.78\linewidth]{assets/hust-shield.png}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 1.2: SO DO USE CASE UML (full-bleed khong header/footer)
+\begin{frame}[plain]
+  \fullbleeddiagram{uml_usecase.pdf}
+\end{frame}
+
+% Slide 1.3: Bang dac ta UC1-UC8
+\begin{frame}{Đặc tả 8 Use Case (UC1--UC8)}{Phân bổ giữa 2 phân hệ và 4 Controller}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.11}
+  \begin{tabularx}{\textwidth}{@{}c l l c X l@{}}
+    \toprule
+    \textbf{UC} & \textbf{Tên chức năng} & \textbf{Actor} & \textbf{Chủ} & \textbf{Hàm điều khiển \& Đầu ra chính} & \textbf{Quy tắc} \\
+    \midrule
+    UC1 & Dựng mô hình từ JSON & Developer & A & \texttt{ModelController.build\_model(cfg)} $\to$ \texttt{Sequential} & R5 \\
+    UC2 & Lan truyền thuận lô & Developer & A & \texttt{ModelController.forward(m, x)} $\to$ xác suất $(N,10)$ & R1--R4 \\
+    UC3 & Kiểm tra gradient & Developer & A & \texttt{ModelController.check\_gradients} $\to$ sai số $<10^{-5}$ & R2, R4 \\
+    UC4 & Lưu và nạp mô hình & Cả hai & A & \texttt{ModelController.save / load} $\to$ \texttt{.json + .npz} & R6 \\
+    \midrule
+    UC5 & Huấn luyện MLP & End User & B & \texttt{TrainController.train(cfg, ovr)} $\to$ model + history & R7--R9 \\
+    UC6 & Đánh giá tập test & End User & B & \texttt{EvaluateController.evaluate} $\to$ acc + \texttt{ConfusionMatrix} & R1, R3 \\
+    UC7 & Nhận diện vẽ tay (GUI) & End User & B & \texttt{RecognitionController.recognize\_drawing} $\to$ 10 probs & R10--R12 \\
+    UC8 & Nhận diện tệp ảnh (CLI) & End User & B & \texttt{RecognitionController.recognize\_file} $\to$ Top-3 & R10, R11 \\
+    \bottomrule
+  \end{tabularx}
+  \vskip 0.45em
+  \begin{block}{\small Luồng ngoại lệ tiêu biểu được xử lý an toàn}
+    \scriptsize Sai shape $\to$ \texttt{ShapeMismatchError} $\mid$ Gọi \texttt{backward()} trước \texttt{forward()} $\to$ \texttt{StateError} $\mid$ Hỏng file \texttt{.json/.npz} $\to$ \texttt{ModelFileError} (rollback) $\mid$ Canvas trống $\to$ \texttt{EmptyCanvasError} (\texttt{is\_empty=True}) $\mid$ Xác suất $< 0{,}60$ $\to$ ``Không chắc chắn''.
+  \end{block}
+\end{frame}
+
+% Slide 1.4: Entity & Attributes
+\begin{frame}{Hệ thống lớp thực thể (Entity)}{Trích các thực thể trọng tâm từ tổng số \textbf{66 lớp thực tế} trong \texttt{src/}}
+  \tiny
+  \renewcommand{\arraystretch}{1.08}
+  \begin{tabularx}{\textwidth}{@{}l c L{4.6cm} X@{}}
+    \toprule
+    \textbf{Phân nhóm} & \textbf{SL} & \textbf{Lớp thực thể chính} & \textbf{Thuộc tính cốt lõi \& Bất biến} \\
+    \midrule
+    Nền tảng \& Ngoại lệ & 10 & \texttt{Tensor, Parameter, NNError, AppError} (+6) & \texttt{\#\_data, -\_name, -\_grad}; cấm phi số, khóa shape khi gán. \\
+    Tầng mạng \& Khởi tạo & 16 & \texttt{Layer, Dense, Activation, Dropout, Flatten*, LeakyReLU*, Sequential, He/Xavier/Zeros} & \texttt{\#\_training, -\_weights, -\_bias, -\_rate, -\_alpha, -\_layers}; tắt Dropout ở \texttt{eval()}. \\
+    Loss, GradCheck \& I/O & 7 & \texttt{MSELoss, CrossEntropyLoss, GradientChecker, ModelBuilder, NpzModelRepository} & \texttt{-\_eps, -\_cache, -\_epsilon, FORMAT\_VERSION=1}; lưu tạm đổi tên nguyên tử. \\
+    Tối ưu \& Huấn luyện (B) & 12 & \texttt{SGD, Adam, RMSprop*, Trainer, TrainingHistory, EarlyStopping, Checkpoint, CsvLogger*} & \texttt{-\_lr, -\_m, -\_v, -\_sq\_avg, -\_patience, -\_best\_weights}; bảo toàn shape/dtype. \\
+    Dữ liệu \& Đánh giá (B) & 11 & \texttt{MnistDataset, DataLoader, DigitPreprocessor, ConfusionMatrix, AppConfig, Prediction, Predictor} & \texttt{-\_images, -\_labels, -\_box\_size=20, -\_target\_size=28, -\_threshold=0.60}. \\
+    Controllers \& UI (A/B) & 10 & \texttt{4 Controller, RecognitionResult, CliApp, IRecognitionView, CanvasView, Presenter, App} & Ranh giới tầng 1--2; \texttt{RecognitionResult} bất biến cho cả ca trống R12. \\
+    \bottomrule
+  \end{tabularx}
+  \vskip 0.25em
+  {\scriptsize \textit{*4 lớp mở rộng (OCP): \texttt{LeakyReLU}, \texttt{Flatten} (A), \texttt{RMSprop}, \texttt{CsvLoggerCallback} (B). Đồng bộ với sơ đồ qua \texttt{test\_uml\_sync.py}.}}
+\end{frame}
+
+% Slide 1.5: 12 Business Rules
+\begin{frame}{12 quy tắc nghiệp vụ (Business Logic)}{Các ràng buộc \texttt{R1--R12} xuyên suốt lõi \texttt{nnlib} và ứng dụng \texttt{digitapp}}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \scriptsize
+      \textbf{Phân hệ A --- Lõi mạng \& Lưu trữ (R1--R6):}
+      \begin{itemize}[itemsep=2.2pt, topsep=2pt]
+        \item \textbf{R1:} \texttt{Dense.forward} kiểm tra shape $(N, D_{in})$, ép dtype theo trọng số.
+        \item \textbf{R2:} Bắt buộc gọi \texttt{forward()} trước \texttt{backward()} trên mọi lớp/loss (\texttt{StateError}).
+        \item \textbf{R3:} Inverted Dropout nhân $1/(1-p)$ khi \texttt{train()}; giữ nguyên khi \texttt{eval()}.
+        \item \textbf{R4:} Softmax trừ $\max(x)$; Cross-Entropy kẹp $p \in [\epsilon, 1-\epsilon]$ chống tràn/NaN.
+        \item \textbf{R5:} \texttt{ModelBuilder} kiểm tra khớp chiều giữa hai lớp liên tiếp.
+        \item \textbf{R6:} Lưu/nạp nguyên tử, \texttt{format\_version==1}, \texttt{allow\_pickle=False}, rollback.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \scriptsize
+      \textbf{Phân hệ B --- Huấn luyện \& Ứng dụng (R7--R12):}
+      \begin{itemize}[itemsep=2.2pt, topsep=2pt]
+        \item \textbf{R7:} Optimizer kiểm tra \texttt{lr>0}, bảo toàn shape/dtype trạng thái \texttt{m, v, s}.
+        \item \textbf{R8:} \texttt{EarlyStopping} dừng sau \texttt{patience} epoch không giảm, khôi phục trọng số tốt nhất.
+        \item \textbf{R9:} \texttt{MnistDataset.split} tất định theo \texttt{seed}, không giao nhau, hợp đủ $N$ mẫu.
+        \item \textbf{R10:} Tiền xử lý ảnh: bbox $\to$ cạnh dài 20 px $\to$ lưới $28\times28$ căn tâm khối lượng.
+        \item \textbf{R11:} Chỉ báo nhãn khi $\max(p) \ge 0{,}60$; ngược lại báo ``Không chắc chắn''.
+        \item \textbf{R12:} Canvas trống $\to$ \texttt{EmptyCanvasError} $\to$ cảnh báo thân thiện.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%% ==============================================================================
+\section[Thiết kế]{Thiết kế kiến trúc \& UML}
+%% ==============================================================================
+
+% Slide 2.1: Kien truc 4 tang
+\begin{frame}{Kiến trúc phân tầng 4 tầng \& Ràng buộc AST (I2)}{Tổ chức theo cấu trúc package trong \texttt{src/}}
+  \begin{columns}[c]
+    \begin{column}{0.68\textwidth}
+      \centering
+      \begin{tikzpicture}[
+        lyr/.style={draw=hustblue, thick, rounded corners=3pt, minimum width=8.6cm, minimum height=0.86cm, align=center, font=\scriptsize},
+        ar/.style={-{Stealth[length=5pt,width=4pt]}, thick, draw=hustred}
+      ]
+        \node[lyr, fill=orange!14] (l1) at (0, 3.60) {\textbf{Tầng 1 --- Giao diện:} \texttt{digitapp.cli}, \texttt{digitapp.gui} (MVP)\\{\tiny \texttt{CliApp}, \texttt{DrawingCanvasView}, \texttt{RecognitionPresenter}, \texttt{DigitRecognizerApp}}};
+        \node[lyr, fill=blue!12]   (l2) at (0, 2.40) {\textbf{Tầng 2 --- Ứng dụng:} \texttt{digitapp.controllers}\\{\tiny \texttt{ModelController} (A) $\bullet$ \texttt{Train / Evaluate / RecognitionController} (B)}};
+        \node[lyr, fill=green!12]  (l3) at (0, 1.20) {\textbf{Tầng 3 --- Lõi nghiệp vụ:} \texttt{nnlib.*}, \texttt{digitapp.data/metrics/predictor}\\{\tiny \texttt{Tensor, Layers, Losses, Optim, Trainer, Callbacks, Preprocessor, Predictor}}};
+        \node[lyr, fill=violet!12] (l4) at (0, 0.00) {\textbf{Tầng 4 --- Hạ tầng:} \texttt{nnlib.io}, \texttt{digitapp.config}, \texttt{common}\\{\tiny \texttt{IModelRepository / NpzModelRepository}, \texttt{AppConfig}, \texttt{paths.py}}};
+        \draw[ar] (l1.south) -- (l2.north);
+        \draw[ar] (l2.south) -- (l3.north);
+        \draw[ar] (l3.south) -- (l4.north);
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.29\textwidth}
+      \scriptsize
+      \textbf{Kiểm tra tự động I2}\newline (\texttt{test\_architecture.py}):
+      \begin{itemize}[itemsep=2pt, topsep=3pt]
+        \item \texttt{nnlib} \textbf{cấm} import \texttt{digitapp}, \texttt{PIL}, \texttt{tkinter}.
+        \item \texttt{cli/gui} \textbf{chỉ} gọi Controller tầng 2.
+        \item \textbf{Cấm} PyTorch, TensorFlow, Keras, JAX, scikit-learn.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 2.2: SO DO LOP TONG THE (slide rieng khong header/footer de dat kho rong nhat)
+\begin{frame}[plain]
+  \fullbleeddiagram{uml_overview.pdf}
+\end{frame}
+
+% Slide 2.3: UML Sub 1 (full-bleed)
+\begin{frame}[plain]
+  \fullbleeddiagram{uml_sub1_exceptions_tensor.pdf}
+\end{frame}
+
+% Slide 2.4: UML Sub 2 (full-bleed)
+\begin{frame}[plain]
+  \fullbleeddiagram{uml_sub2_layers_init.pdf}
+\end{frame}
+
+% Slide 2.5: UML Sub 3 (full-bleed)
+\begin{frame}[plain]
+  \fullbleeddiagram{uml_sub3_loss_grad_io.pdf}
+\end{frame}
+
+% Slide 2.6: UML Sub 4 (full-bleed)
+\begin{frame}[plain]
+  \fullbleeddiagram{uml_sub4_optim_train.pdf}
+\end{frame}
+
+% Slide 2.7: UML Sub 5 (full-bleed)
+\begin{frame}[plain]
+  \fullbleeddiagram{uml_sub5_digitapp_core.pdf}
+\end{frame}
+
+% Slide 2.8: UML Sub 6 (full-bleed)
+\begin{frame}[plain]
+  \fullbleeddiagram{uml_sub6_cli_gui.pdf}
+\end{frame}
+
+% Slide 2.9: Seq 1 (full-bleed)
+\begin{frame}[plain]
+  \fullbleeddiagram{seq_1_forward_backward.pdf}
+\end{frame}
+
+% Slide 2.10: Seq 2A (full-bleed)
+\begin{frame}[plain]
+  \fullbleeddiagram{seq_2a_build_json.pdf}
+\end{frame}
+
+% Slide 2.11: Seq 2B (full-bleed)
+\begin{frame}[plain]
+  \fullbleeddiagram{seq_2b_load_npz.pdf}
+\end{frame}
+
+% Slide 2.12: Seq 3 (full-bleed)
+\begin{frame}[plain]
+  \fullbleeddiagram{seq_3_train_uc5.pdf}
+\end{frame}
+
+% Slide 2.13: Seq 4 (full-bleed)
+\begin{frame}[plain]
+  \fullbleeddiagram{seq_4_gui_uc7.pdf}
+\end{frame}
+
+% Slide 2.14: OOP / SOLID / Contracts
+\begin{frame}{Nguyên lý OOP, SOLID \& Các Interface cốt lõi}{Đóng gói, thay thế Liskov và tách ghép qua giao diện trừu tượng}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \scriptsize
+      \textbf{Các nguyên lý đã áp dụng vào mã nguồn:}
+      \begin{itemize}[itemsep=2.5pt, topsep=2pt]
+        \item \textbf{Đóng gói:} thuộc tính \texttt{\_ten} + \texttt{@property}, khóa \texttt{shape} ở \texttt{Tensor.data}, defensive copy cho \texttt{m, v, sq\_avg, callbacks}.
+        \item \textbf{Kế thừa \& LSP:} cây \texttt{Layer} và \texttt{Activation} thay thế hoàn toàn mà không cần \texttt{isinstance} rẽ nhánh.
+        \item \textbf{SRP \& ISP:} mỗi lớp 1 trách nhiệm; interface $\le 6$ hàm; \texttt{ruff} + \texttt{black} thống nhất.
+        \item \textbf{Ngoại lệ phân cấp:} \texttt{NNError} (A) $\leftarrow$ \texttt{AppError} (B); GUI/CLI không bao giờ lộ traceback thô.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \scriptsize
+      \renewcommand{\arraystretch}{1.11}
+      \textbf{Các interface cốt lõi:}
+      \begin{tabularx}{\linewidth}{@{}l X@{}}
+        \toprule
+        \textbf{Interface} & \textbf{Phương thức lõi} \\
+        \midrule
+        \texttt{Layer} & \texttt{forward, backward, parameters, train/eval, state\_dict} \\
+        \texttt{ILossFunction} & \texttt{forward(y\_p, y\_t), backward()} \\
+        \texttt{IOptimizer} & \texttt{step(params), zero\_grad(params)} \\
+        \texttt{IModelRepository} & \texttt{save(model, path), load(path)} \\
+        \texttt{IDataset/ITransform} & \texttt{\_\_len\_\_/\_\_getitem\_\_}; \texttt{\_\_call\_\_(x)} \\
+        \texttt{IRecognitionView} & 6 hàm cập nhật UI (test bằng FakeView) \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 2.15a: 4 Design Patterns & co che phoi hop (Checklist #9-#11)
+\begin{frame}{4 Design Pattern\nocite{gamma1994gof} \& Cơ chế phối hợp khi chạy}{Lý do chọn, vai trò các lớp và luồng ủy quyền đa hình lúc chạy}
+  \tiny
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\textwidth}{@{}L{1.55cm} c L{4.1cm} X@{}}
+    \toprule
+    \textbf{Mẫu} & \textbf{Chủ} & \textbf{Vai trò \& Lớp chính (\texttt{src/})} & \textbf{Cơ chế phối hợp khi chạy \& Lý do chọn} \\
+    \midrule
+    \textbf{Composite} & A & \texttt{Layer} (Component), \texttt{Dense}, \texttt{Activation}, \texttt{Dropout}, \texttt{Flatten} (Leaf), \texttt{Sequential} (Composite) & \texttt{Sequential.forward()} lặp xuôi qua \texttt{\_layers}, \texttt{backward()} duyệt ngược, \texttt{parameters()} gom đệ quy và chặn chu trình; đa hình giúp \texttt{Trainer} không phân biệt lớp lẻ hay mạng lồng nhau. \\
+    \textbf{Factory}\newline (registry) & A/B & \texttt{LayerFactory}, \texttt{OptimizerFactory} (Creator), \texttt{Layer}, \texttt{IOptimizer} (Product) & Decorator \texttt{@register("ten")} ghi lớp vào \texttt{\_registry}; \texttt{create()} tra cứu và khởi tạo từ \texttt{config.json} (loại bỏ chuỗi \texttt{if/elif} cứng trong \texttt{ModelBuilder} và \texttt{NpzModelRepository}). \\
+    \textbf{Strategy} & B & \texttt{Trainer} (Context), \texttt{IOptimizer} (\texttt{SGD, Adam, RMSprop}), \texttt{ILossFunction} (A) & \texttt{Trainer.fit()} chỉ gọi \texttt{loss.forward/backward()} và \texttt{optimizer.step(params)} qua interface; hoán đổi SGD/Adam/RMSprop hoặc MSE/CE bằng cấu hình mà không sửa \texttt{Trainer}. \\
+    \textbf{Observer} & B & \texttt{Trainer} (Subject), \texttt{ICallback} (\texttt{Logging, EarlyStopping, Checkpoint, CsvLogger}) & \texttt{Trainer} phát sự kiện \texttt{on\_train\_begin}, \texttt{on\_epoch\_end(logs)}, \texttt{on\_train\_end} theo đúng thứ tự đăng ký; \texttt{EarlyStopping} gọi \texttt{trainer.request\_stop()} và khôi phục trọng số tốt nhất (R8). \\
+    \bottomrule
+  \end{tabularx}
+  \vskip 0.35em
+  \begin{block}{\footnotesize Kiểm chứng cơ chế phối hợp trong bộ test}
+    \scriptsize Kiểm chứng qua các bài test tự động \textbf{T10} (\texttt{Sequential} lồng nhau), \textbf{T11} (\texttt{LayerFactory}), \textbf{T13--T15} (\texttt{SGD/Adam/OptimizerFactory}), \textbf{T16--T17} (thứ tự callback \& \texttt{EarlyStopping}).
+  \end{block}
+\end{frame}
+
+%% ==============================================================================
+\section[Đóng gói]{Đóng gói, Thực nghiệm \& Kiểm thử}
+%% ==============================================================================
+
+% Slide 3.1: To chuc code & PyInstaller
+\begin{frame}{Tổ chức mã nguồn, Cấu hình \& Đóng gói PyInstaller}{Tách biệt hoàn toàn mã nguồn, dữ liệu, cấu hình và tệp thực thi}
+  \begin{columns}[T]
+    \begin{column}{0.50\textwidth}
+      \scriptsize
+      \textbf{Cấu trúc kho mã (\texttt{src/} gồm 63 tệp, 7\,889 dòng):}
+      \begin{itemize}[itemsep=1.5pt, topsep=2pt]
+        \item \texttt{config/config.json}: tách 4 khối \texttt{data, model, training, app}.
+        \item \texttt{models/mnist\_mlp.\{json,npz\}}: 1,8 KB + 429 KB (\textbf{98,04\%} test).
+        \item \texttt{src/nnlib/}: lõi thuần NumPy (30 lớp A + 12 lớp B).
+        \item \texttt{src/digitapp/}: dữ liệu, metrics, controllers, CLI, GUI MVP.
+        \item \texttt{scripts/}: tải MNIST, E1--E6, \texttt{build\_exe.py}.
+        \item \texttt{tests/}: 47 tệp kiểm thử (\textbf{300 ca test}).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \scriptsize
+      \textbf{Đóng gói độc lập bằng PyInstaller:}
+      \begin{itemize}[itemsep=2pt, topsep=2pt]
+        \item Script: \texttt{scripts/build\_exe.py --mode onefile} (kèm \texttt{--add-data config, models}).
+        \item \texttt{paths.py} tách an toàn \texttt{resource\_path()} (\texttt{sys.\_MEIPASS} chỉ đọc) và \texttt{writable\_path()} (cạnh \texttt{.exe}).
+        \item Log thật \texttt{logs/gui.log} xác nhận nạp \texttt{mnist\_mlp (threshold=0.60)}.
+        \item \textcolor{codegreen}{\textbf{Đã hoàn tất đóng gói:}} \texttt{dist/digitapp\_gui.exe} (\textbf{30,3 MB}, \texttt{--onefile}) và \texttt{dist/digitapp\_release.zip} (\textbf{60,6 MB}, kèm \texttt{--onedir}); đã kiểm thử chạy độc lập trên máy không cài Python.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 3.1b: Giao dien GUI thuc te & Ket qua dong goi .exe (UC7, Checklist #17)
+\begin{frame}{Giao diện GUI thực tế (MVP) \& Kết quả đóng gói \texttt{.exe}}{Ảnh chụp ứng dụng thật và thông số bản phát hành}
+  \begin{columns}[c]
+    \begin{column}{0.48\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.66\textheight,keepaspectratio]{\figdir/fig_gui_screenshot.png}\\[2pt]
+      {\tiny Dự đoán chữ số \textbf{3} (độ tự tin \textbf{100,0\%}), kèm ảnh chuẩn hóa $28\times 28$ và 10 thanh xác suất.}
+      % TODO_USER: Co the bo sung them anh chup trang thai R11 ("Khong chac chan") / R12 (canvas trong) hoac anh chay tren may sach.
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \scriptsize
+      \textbf{Thành phần giao diện đã hoàn thiện (\texttt{canvas\_view.py}):}
+      \begin{itemize}[itemsep=2pt, topsep=2pt]
+        \item Ô vẽ tay \textbf{280$\times$280} nền đen nét trắng (bút 20 px theo \texttt{config.json}).
+        \item Ô xem trước \textbf{``Ảnh chuẩn hóa 28x28''} ngay sau bước căn tâm khối lượng (R10).
+        \item Chữ số dự đoán lớn, mức tự tin (\%) và 10 thanh xác suất \texttt{0--9}.
+        \item Phím tắt nhanh: \textbf{Dự đoán} (\texttt{Enter}), \textbf{Xóa} (\texttt{Esc}), \textbf{Mở ảnh...} (\texttt{Ctrl+O}); cảnh báo thân thiện R11/R12.
+      \end{itemize}
+      \vskip 0.45em
+      \begin{block}{\small Bản phát hành PyInstaller đã kiểm thử}
+        \scriptsize
+        \begin{itemize}[itemsep=1.5pt, topsep=1pt]
+          \item \texttt{dist/digitapp\_gui.exe} --- \textbf{30,3 MB} (\texttt{--onefile}).
+          \item \texttt{dist/digitapp\_release.zip} --- \textbf{60,6 MB} (kèm bản dự phòng \texttt{--onedir}).
+          \item Nhúng sẵn \texttt{config/} \& \texttt{models/mnist\_mlp} (\textbf{98,04\%} MNIST); ghi \texttt{logs/gui.log} cạnh tệp \texttt{.exe}.
+          % TODO_USER: Dien them thong so may sach (HDH, thoi gian khoi dong) neu muon trinh bay cu the.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 3.2: Du lieu & Anh ve tay + R10
+\begin{frame}{Dữ liệu mẫu \& Tiền xử lý chuẩn MNIST (Rule R10)}{MNIST gốc + \texttt{mnist\_tiny.npz} + \textbf{100 ảnh vẽ tay thực tế} (50 \texttt{a} + 50 \texttt{b})}
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.33\textheight,keepaspectratio]{\figdir/fig_drawn_digits_sample.png}\\[3pt]
+  \includegraphics[width=0.78\textwidth,height=0.38\textheight,keepaspectratio]{\figdir/fig_r10_steps.png}
+\end{frame}
+
+% Slide 3.3: Testcase & Chat luong
+\begin{frame}{Kiểm thử tự động (T01--T24) \& Chất lượng mã nguồn}{\textbf{47 tệp / 300/300 tests PASS} trong 5,13 giây --- \texttt{ruff check .} sạch 100\%}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabularx}{\textwidth}{@{}l c X c@{}}
+    \toprule
+    \textbf{Nhóm kiểm thử} & \textbf{Mã} & \textbf{Nội dung kiểm chứng chính} & \textbf{Số test} \\
+    \midrule
+    Lõi \texttt{nnlib} (A) & T01--T12 & Tensor, Dense, 4 Activation, Dropout, Init, Loss, GradCheck \texttt{float64} ($<10^{-5}$), Sequential, Factory, Builder, Repo R6 & 47 \\
+    Tối ưu, Huấn luyện (B) & T13--T17 & SGD (15), Adam (30), OptimFactory (4), Trainer (5), Callbacks (9), EarlyStopping (18) & 81 \\
+    Dữ liệu \& App (B) & T18--T24 & MnistDataset (12), DataLoader (10), CM (9), AppConfig (34), Preproc/Pred (15), Ctrls (16), CLI (5), GUI MVP (11) & 112 \\
+    Tích hợp, AST \& Mở rộng & I1, I2, Ext & Offline \texttt{mnist\_tiny}, test AST cấm import ngược, 4 mở rộng (LeakyReLU, Flatten, RMSprop, CsvLogger) & 36 \\
+    UML, Scripts \& Khác & UML & \texttt{test\_uml\_sync.py} (66/66 lớp), \texttt{test\_sequence\_diagrams\_b.py}, scripts E1--E6 & 24 \\
+    \bottomrule
+  \end{tabularx}
+  \vskip 0.45em
+  \begin{columns}[c]
+    \begin{column}{0.98\textwidth}
+      \begin{block}{\small Kết quả chạy thực tế lệnh CLI \texttt{predict} (UC8)}
+        \scriptsize\ttfamily
+        \$ python -m digitapp.cli predict tests/fixtures/drawn\_digits/0\_a\_01.png\\
+        \ \ $\to$ Dự đoán: 0 (100.0\%) | Top-3 xác suất: 0: 100.0\%, 9: 0.0\%, 7: 0.0\%\\
+        \$ python -m digitapp.cli predict tests/fixtures/drawn\_digits/7\_b\_01.png\\
+        \ \ $\to$ Dự đoán: 7 (99.4\%) | Top-3 xác suất: 7: 99.4\%, 3: 0.6\%, 9: 0.0\%
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 3.4: E1 - E2
+\begin{frame}{Thực nghiệm E1--E2: Baseline \& So sánh Optimizer}{54k train / 6k val / 10k test MNIST, 15 epoch, batch 128, seed 42}
+  \nocite{kingma2015adam}
+  \begin{columns}[c]
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{\figdir/fig_e1_curves.png}\\
+      {\tiny \textbf{E1 Baseline:} 784-128-64-10, Adam 1e-3, Dropout 0.2 $\to$ Test \textbf{97,72\%}}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{\figdir/fig_e2_optimizers.png}\\
+      {\tiny \textbf{E2 Optimizers:} Adam \textbf{97,72\%} $>$ SGD+Mom \textbf{97,53\%} $>$ SGD \textbf{97,43\%}}
+    \end{column}
+  \end{columns}
+  \vskip 0.35em
+  \centering
+  {\footnotesize Adam đạt \textbf{97,72\%}, SGD đạt \textbf{97,43\%}; TB $\approx 1{,}0$ s/epoch trên CPU NumPy. Mô hình đóng gói \texttt{models/mnist\_mlp} đạt \textbf{98,04\%}.}
+\end{frame}
+
+% Slide 3.5: E3 - E5
+\begin{frame}{Thực nghiệm E3--E5: Dropout, Độ sâu mạng \& Learning Rate}{Kiểm chứng điều chuẩn chống quá khớp và chọn điểm ngọt siêu tham số}
+  \begin{columns}[c]
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{\figdir/fig_e3_dropout.png}\\
+      {\tiny \textbf{E3:} Dropout 0.0 gap +2,01\% (overfit); \textbf{0.2} val loss thấp nhất (0,0842)}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{\figdir/fig_e4_e5_ablation.png}\\
+      {\tiny \textbf{E4:} 1 ẩn 97,96\% vs 2 ẩn 97,72\% $\bullet$ \textbf{E5:} Adam \texttt{lr=1e-3} ổn định nhất}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 3.6: E6
+\begin{frame}{Thực nghiệm E6: Nhận diện 100 ảnh chữ số vẽ tay ngoài MNIST}{Dịch tâm khối lượng (R10) tăng độ chính xác từ \textbf{69\% $\to$ 87\% (+18\%)}}
+  \begin{columns}[c]
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{\figdir/fig_e6_comparison.png}\\
+      {\tiny Tác giả \texttt{a}: 72\% $\to$ 84\% (+12\%) $\bullet$ Tác giả \texttt{b}: 66\% $\to$ 90\% (+24\%)}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{\figdir/fig_e6_confusion_and_prep.png}\\
+      {\tiny Recall số \textbf{7}: 0\% $\to$ 90\%; số \textbf{9}: 10\% $\to$ 60\%; acc khi tự tin (\textbf{R11}): \textbf{90,43\%}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Slide 3.6b: Doi chung voi PyTorch & scikit-learn
+\begin{frame}{Đối chứng hiệu năng: \texttt{nnlib} vs PyTorch \& scikit-learn}{MNIST 54k train / 10k test, kiến trúc 784--128--64--10, 15 epoch trên cùng CPU 8 luồng}
+  \centering
+  \includegraphics[width=0.96\textwidth,height=0.50\textheight,keepaspectratio]{\figdir/fig_benchmark_frameworks.png}
+  \vskip 0.15em
+  \scriptsize
+  \begin{tabularx}{\textwidth}{@{}L{4.7cm} L{5.0cm} X@{}}
+    \toprule
+    \textbf{Độ chính xác tập Test} & \textbf{Tốc độ huấn luyện \& Suy luận} & \textbf{Gọn nhẹ khi đóng gói} \\
+    \midrule
+    \texttt{nnlib}: \textbf{97,73\%--97,96\%} (tương đương PyTorch \textbf{97,74\%} và \texttt{sklearn} \textbf{97,71\%}). &
+    Adam 15 epoch: \textbf{14,2 s} (nhanh hơn \texttt{sklearn} 15,3 s; chậm hơn PyTorch C++ 1,36--1,47$\times$). GUI 1 ảnh: \textbf{0,06 ms}. &
+    Không phụ thuộc PyTorch/TF $\Rightarrow$ bản \texttt{.exe} PyInstaller chỉ nặng \textbf{30,3 MB}. \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+% Slide 3.7: Han che & Huong phat trien
+\begin{frame}{Hạn chế \& Hướng phát triển}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{\small Hạn chế hiện tại}
+        \small
+        \begin{itemize}[itemsep=5pt, topsep=4pt]
+          \item Chỉ hỗ trợ mạng MLP cho ảnh chữ số đơn ($28\times28$); chưa hỗ trợ tách nhiều chữ số liền nhau.
+          \item Toàn bộ tính toán chạy trên CPU bằng NumPy ($\approx 1{,}0$ s/epoch trên MNIST), chưa tận dụng GPU.
+          \item Chưa áp dụng tăng cường dữ liệu (data augmentation) xoay nghiêng/dịch chuyển khi huấn luyện, nên recall chữ số \texttt{1} và \texttt{9} vẽ tay đạt 60\%.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{\small Hướng phát triển}
+        \small
+        \begin{itemize}[itemsep=5pt, topsep=4pt]
+          \item Bổ sung \texttt{Conv2D}, \texttt{MaxPool2D}, \texttt{BatchNorm} theo nguyên lý Open-Closed (tái sử dụng lớp \texttt{Flatten} có sẵn).
+          \item Thêm augmentation xoay nhẹ $\pm 15^\circ$, co giãn và dịch ngẫu nhiên để cải thiện độ chính xác ảnh vẽ nghiêng.
+          \item Hỗ trợ nhận diện nhiều chữ số liên tiếp và lưu lịch sử dự đoán trên giao diện GUI.
+          \item Tự động hóa CI GitHub Actions (\texttt{pytest}, \texttt{ruff}, đóng gói \texttt{.exe}).
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%% ------------------------------------------------------------- Tai lieu tham khao
+\begin{hustreferencesframe}
+\end{hustreferencesframe}
+
+%% ------------------------------------------------------------- Trang cam on
+\begin{hustdarkframe}
+  \centering
+  {\fontsize{28}{34}\selectfont\bfseries\color{white} CẢM ƠN THẦY CÔ \& CÁC BẠN\\ĐÃ LẮNG NGHE!}
+\end{hustdarkframe}
+
+\end{document}

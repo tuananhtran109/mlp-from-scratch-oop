@@ -1,0 +1,80 @@
+\documentclass[tikz,border=6pt]{standalone}
+\input{uml_style}
+
+\begin{document}
+\begin{tikzpicture}[yscale=0.72]
+  \def\xU{0.0}
+  \def\xV{2.55}
+  \def\xP{5.20}
+  \def\xCtrl{7.85}
+  \def\xPrep{10.65}
+  \def\xPred{13.30}
+  \def\xSeq{15.65}
+
+  \node[font=\small\sffamily\bfseries, text=hustblue!95!black] at (7.85, 1.95)
+    {Sơ đồ tuần tự (4): Vẽ tay $\to$ tiền xử lý $\to$ dự đoán trên GUI theo mẫu MVP (UC7, R10--R12)};
+
+  \node[spartB] (hU)    at (\xU,    0.5) {Người dùng};
+  \node[spartB] (hV)    at (\xV,    0.5) {Drawing\\CanvasView};
+  \node[spartB] (hP)    at (\xP,    0.5) {Recognition\\Presenter};
+  \node[spartB] (hCtrl) at (\xCtrl, 0.5) {Recognition\\Controller};
+  \node[spartB] (hPrep) at (\xPrep, 0.5) {Digit\\Preprocessor};
+  \node[spartB] (hPred) at (\xPred, 0.5) {Predictor};
+  \node[spart]  (hSeq)  at (\xSeq,  0.5) {Sequential\\(A)};
+
+  \foreach \x in {\xU,\xV,\xP,\xCtrl,\xPrep,\xPred,\xSeq} {
+    \draw[slife] (\x,-0.2) -- (\x,-15.8);
+  }
+
+  % Alt frame (tags drawn AFTER activation bars)
+  \draw[sframe, fill=green!2, draw=codegreen!85] (\xV-0.75,-5.3) rectangle (\xSeq+1.15,-14.8);
+  \draw[dashed, thick, draw=hustred!80] (\xV-0.75,-11.25) -- (\xSeq+1.15,-11.25);
+
+  \fill[pkgB, draw=pkgBbdr, thin] (\xP-0.12,-1.55) rectangle (\xP+0.12,-15.1);
+  \fill[pkgB, draw=pkgBbdr, thin] (\xCtrl-0.12,-3.65) rectangle (\xCtrl+0.12,-14.9);
+  \fill[pkgB, draw=pkgBbdr, thin] (\xPrep-0.12,-4.70) rectangle (\xPrep+0.12,-7.35);
+  \fill[pkgB, draw=pkgBbdr, thin] (\xPred-0.12,-7.90) rectangle (\xPred+0.12,-9.95);
+
+  \draw[scall] (\xU,-0.85) -- node[smsg,above]{1. Vẽ 280$\times$280 \& nhấn Dự đoán} (\xV,-0.85);
+  \draw[scall] (\xV,-1.65) -- node[smsg,above]{2. on\_predict\_drawing()} (\xP-0.12,-1.65);
+  \node[snote, anchor=west] at (\xP+0.25,-2.10) {\texttt{DEBUG presenter: nhận sự kiện dự đoán nét vẽ.}};
+  \draw[scall] (\xP-0.12,-2.65) -- node[smsg,above]{3. get\_canvas\_image()} (\xV,-2.65);
+  \draw[sret]  (\xV,-3.20) -- node[smsg,below]{PIL Image 280$\times$280} (\xP-0.12,-3.20);
+  \draw[scall] (\xP+0.12,-3.75) -- node[smsg,above]{4. recognize\_drawing(img)} (\xCtrl-0.12,-3.75);
+  \node[snote, anchor=west] at (\xCtrl+0.25,-4.20) {\texttt{DEBUG recognition\_controller(UC7): tiền xử lý nét vẽ}};
+  \draw[scall] (\xCtrl+0.12,-4.80) -- node[smsg,above]{5. process\_to\_2d(img, center\_by\_mass)} (\xPrep-0.12,-4.80);
+
+  % Valid branch
+  \node[snote, anchor=west] at (\xPrep+0.25,-6.15)
+    {Cắt bbox, co cạnh 20, đặt 28$\times$28\\tâm khối lượng, chuẩn hóa $[0,1]$ \textbf{[R10]}};
+  \draw[sret] (\xPrep-0.12,-7.25) -- node[smsg,below]{img\_2d (28$\times$28)} (\xCtrl+0.12,-7.25);
+
+  \draw[scall] (\xCtrl+0.12,-8.0) -- node[smsg,above]{6. predict(vector 1$\times$784)} (\xPred-0.12,-8.0);
+  \draw[scall] (\xPred+0.12,-8.55) -- node[smsg,above]{7. eval() \& forward(tensor)} (\xSeq,-8.55);
+  \draw[sret]  (\xSeq,-9.10) -- node[smsg,below]{probs (1$\times$10)} (\xPred+0.12,-9.10);
+  \node[snote, anchor=east] at (\xPred-0.2,-9.45) {\texttt{max(probs) >= 0.60 [R11]}};
+  \draw[sret]  (\xPred-0.12,-9.90) -- node[smsg,below]{Prediction} (\xCtrl+0.12,-9.90);
+
+  \draw[sret]  (\xCtrl-0.12,-10.35) -- node[smsg,above]{\tiny RecognitionResult(is\_empty=False)} (\xP+0.12,-10.35);
+  \draw[scall] (\xP-0.12,-10.85) -- node[smsg,above]{8. show\_result() \& set\_status()} (\xV,-10.85);
+
+  % Empty branch
+  \draw[serr] (\xPrep-0.12,-12.25) -- node[smsg,above,text=hustred]{9. raise EmptyCanvasError} (\xCtrl+0.12,-12.25);
+  \node[snote, anchor=west] at (\xCtrl+0.25,-12.75)
+    {\texttt{DEBUG (R12): canvas trống, bỏ qua suy luận.}};
+  \draw[sret]  (\xCtrl-0.12,-13.70) -- node[smsg,above]{\tiny RecognitionResult(is\_empty=True)} (\xP+0.12,-13.70);
+  \draw[scall] (\xP-0.12,-14.30) -- node[smsg,above]{10. show\_warning() \& set\_status()} (\xV,-14.30);
+
+  \node[sftag, fill=codegreen!85!black] at (\xV-0.75,-5.3) {alt: Ảnh có nét mực hợp lệ [R10, R11]};
+  \node[sftag, fill=hustred] at (\xV-0.75,-11.25) {else: Canvas trống (tổng cường độ $\le$ ngưỡng) [R12]};
+
+  \node[spartB] at (\xU,   -16.25) {Người dùng};
+  \node[spartB] at (\xV,   -16.25) {CanvasView};
+  \node[spartB] at (\xP,   -16.25) {Presenter};
+  \node[spartB] at (\xCtrl,-16.25) {RecCtrl};
+  \node[spartB] at (\xPrep,-16.25) {Preprocessor};
+  \node[spartB] at (\xPred,-16.25) {Predictor};
+  \node[spart]  at (\xSeq, -16.25) {Sequential};
+
+\end{tikzpicture}
+\end{document}

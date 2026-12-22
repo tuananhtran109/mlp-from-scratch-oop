@@ -1,0 +1,214 @@
+\documentclass[12pt,a4paper]{article}
+
+%% ============================================================================
+%% CAU HINH THONG TIN BAO CAO (Sua 2 dong nay neu can)
+%% ============================================================================
+\newcommand{\nhom}{NHÓM 99}
+\newcommand{\nhomshort}{Báo cáo nhóm 99}
+\newcommand{\gvhd}{TS. Vũ Thành Nam}
+
+%% ============================================================================
+%% GOI LENH VA TIENG VIET (Giong mau bao cao DHBK Ha Noi)
+%% ============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{geometry}
+\geometry{a4paper, left=2.1cm, right=2.1cm, top=2.3cm, bottom=2.2cm, headheight=15pt}
+
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{pdflscape}
+\usepackage{array, tabularx, longtable, booktabs, multirow, colortbl}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{positioning, shapes.geometric, arrows.meta, fit, calc}
+
+\usepackage[colorlinks=true, linkcolor=blue!75!black, urlcolor=blue!75!black, citecolor=blue!75!black]{hyperref}
+
+%% Mau sac
+\definecolor{hustred}{HTML}{CE1628}
+\definecolor{hustblue}{HTML}{1B4F72}
+\definecolor{codegreen}{HTML}{1E8449}
+\definecolor{codegray}{HTML}{5D6D7E}
+\definecolor{layerbg1}{HTML}{FDF2E9}
+\definecolor{layerbg2}{HTML}{EAF2F8}
+\definecolor{layerbg3}{HTML}{E9F7EF}
+\definecolor{layerbg4}{HTML}{F4ECF7}
+\definecolor{pkgA}{HTML}{EBF5FB}
+\definecolor{pkgB}{HTML}{FEF5E7}
+\definecolor{pkgBbdr}{HTML}{CA6F1E}
+\definecolor{pkgI}{HTML}{EAFAF1}
+\definecolor{pkgIbdr}{HTML}{1E8449}
+
+%% Cau hinh khung code (vien xanh la manh giong bao cao mau)
+\lstdefinestyle{hustcode}{
+  backgroundcolor=\color{white},
+  frame=single,
+  rulecolor=\color{codegreen},
+  framerule=0.6pt,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{blue!80!black}\bfseries,
+  commentstyle=\color{codegreen!85!black}\itshape,
+  stringstyle=\color{hustred},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=8pt,
+  breaklines=true,
+  breakatwhitespace=false,
+  showstringspaces=false,
+  tabsize=4,
+  columns=fixed,
+  basewidth=0.5em,
+  keepspaces=true,
+  xleftmargin=12pt,
+  xrightmargin=4pt,
+  aboveskip=7pt,
+  belowskip=7pt,
+  literate=
+    {à}{{\`a}}1 {á}{{\'a}}1 {ả}{{\h{a}}}1 {ã}{{\~a}}1 {ạ}{{\d{a}}}1
+    {ă}{{\u{a}}}1 {ằ}{{\`{\u{a}}}}1 {ắ}{{\'{\u{a}}}}1 {ẳ}{{\h{\u{a}}}}1 {ẵ}{{\~{\u{a}}}}1 {ặ}{{\d{\u{a}}}}1
+    {â}{{\^a}}1 {ầ}{{\`{\^a}}}1 {ấ}{{\'{\^a}}}1 {ẩ}{{\h{\^a}}}1 {ẫ}{{\~{\^a}}}1 {ậ}{{\d{\^a}}}1
+    {đ}{{\dj}}1 {Đ}{{\DJ}}1
+    {è}{{\`e}}1 {é}{{\'e}}1 {ẻ}{{\h{e}}}1 {ẽ}{{\~e}}1 {ẹ}{{\d{e}}}1
+    {ê}{{\^e}}1 {ề}{{\`{\^e}}}1 {ế}{{\'{\^e}}}1 {ể}{{\h{\^e}}}1 {ễ}{{\~{\^e}}}1 {ệ}{{\d{\^e}}}1
+    {ì}{{\`i}}1 {í}{{\'i}}1 {ỉ}{{\h{i}}}1 {ĩ}{{\~i}}1 {ị}{{\d{i}}}1
+    {ò}{{\`o}}1 {ó}{{\'o}}1 {ỏ}{{\h{o}}}1 {õ}{{\~o}}1 {ọ}{{\d{o}}}1
+    {ô}{{\ocircumflex}}1 {ồ}{{\`{\ocircumflex}}}1 {ố}{{\'{\ocircumflex}}}1 {ổ}{{\h{\ocircumflex}}}1 {ỗ}{{\~{\ocircumflex}}}1 {ộ}{{\d{\ocircumflex}}}1
+    {ơ}{{\ohorn}}1 {ờ}{{\`{\ohorn}}}1 {ớ}{{\'{\ohorn}}}1 {ở}{{\h{\ohorn}}}1 {ỡ}{{\~{\ohorn}}}1 {ợ}{{\d{\ohorn}}}1
+    {ù}{{\`u}}1 {ú}{{\'u}}1 {ủ}{{\h{u}}}1 {ũ}{{\~u}}1 {ụ}{{\d{u}}}1
+    {ư}{{\uhorn}}1 {ừ}{{\`{\uhorn}}}1 {ứ}{{\'{\uhorn}}}1 {ử}{{\h{\uhorn}}}1 {ữ}{{\~{\uhorn}}}1 {ự}{{\d{\uhorn}}}1
+    {ỳ}{{\`y}}1 {ý}{{\'y}}1 {ỷ}{{\h{y}}}1 {ỹ}{{\~y}}1 {ỵ}{{\d{y}}}1
+}
+\lstset{style=hustcode}
+\renewcommand{\lstlistingname}{Listing}
+
+%% Header / Footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\nhomshort}
+\fancyhead[R]{\small Lập trình hướng đối tượng}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\setlength{\parskip}{3.5pt}
+\setlength{\parindent}{1.1em}
+\setlength{\emergencystretch}{2.5em}
+\sloppy
+\renewcommand{\arraystretch}{1.18}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+%% ============================================================================
+%% TRANG BIA (KHUNG DOI DEN GIONG MAU DHBK HA NOI)
+%% ============================================================================
+\begin{titlepage}
+  \begin{tikzpicture}[remember picture, overlay]
+    \draw[line width=1.6pt]
+      ([xshift=1.4cm,yshift=-1.4cm]current page.north west)
+      rectangle
+      ([xshift=-1.4cm,yshift=1.4cm]current page.south east);
+    \draw[line width=0.7pt]
+      ([xshift=1.55cm,yshift=-1.55cm]current page.north west)
+      rectangle
+      ([xshift=-1.55cm,yshift=1.55cm]current page.south east);
+  \end{tikzpicture}
+
+  \centering
+  \vspace*{0.6cm}
+  {\fontsize{13}{16}\selectfont ĐẠI HỌC BÁCH KHOA HÀ NỘI\par}
+  \vspace{0.15cm}
+  {\fontsize{14}{17}\selectfont\bfseries KHOA TOÁN - TIN\par}
+
+  \vspace{1.15cm}
+  \includegraphics[height=4.0cm]{../figures/hust-shield.png}\par
+
+  \vspace{1.3cm}
+  {\fontsize{24}{29}\selectfont\bfseries BÁO CÁO CUỐI KÌ\par}
+  \vspace{0.45cm}
+  {\fontsize{14}{18}\selectfont\bfseries MÔN HỌC: LẬP TRÌNH HƯỚNG ĐỐI TƯỢNG\par}
+  \vspace{0.55cm}
+  {\fontsize{13.5}{18}\selectfont\bfseries CHỦ ĐỀ: THƯ VIỆN MẠNG NƠ-RON OOP\\
+  \& ỨNG DỤNG NHẬN DIỆN CHỮ SỐ VIẾT TAY\par}
+  \vspace{0.5cm}
+  {\fontsize{13.5}{17}\selectfont\bfseries \nhom\par}
+
+  \vspace{1.45cm}
+  \begin{flushleft}
+    \hspace*{1.2cm}
+    \begin{tabular}{@{}ll@{\hspace{1.2cm}}l@{}}
+      \textbf{Sinh viên thực hiện:} & Trần Tuấn Anh & 202418834 \\[4pt]
+                                     & Nguyễn Minh Hà & 202418890 \\[14pt]
+      \textbf{Giảng viên hướng dẫn:} & \multicolumn{2}{l}{\gvhd} \\
+    \end{tabular}
+  \end{flushleft}
+
+  \vspace{0.9cm}
+  {\normalsize\textbf{Kho mã nguồn GitHub:}\\[3pt]
+  \small\url{https://github.com/tuananhtran109/mlp-from-scratch-oop}\par}
+
+  \vfill
+  {\fontsize{12}{15}\selectfont Hà Nội, 12-2026\par}
+  \vspace{0.8cm}
+\end{titlepage}
+
+%% ============================================================================
+%% MUC LUC + DANH MUC HINH / BANG
+%% ============================================================================
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\thispagestyle{plain}
+\tableofcontents
+\newpage
+\thispagestyle{plain}
+{\setlength{\parskip}{0pt}\small
+\listoffigures
+\vspace{0.25cm}
+\listoftables}
+\newpage
+
+%% ============================================================================
+%% LOI NOI DAU
+%% ============================================================================
+\section*{Lời nói đầu}
+\addcontentsline{toc}{section}{Lời nói đầu}
+
+Trong học phần \textbf{Lập trình hướng đối tượng}, nhóm đã tiếp cận các nguyên lý thiết kế phần mềm quan trọng như đóng gói, trừu tượng hóa, kế thừa, đa hình, kiến trúc phân tầng, mẫu thiết kế, xử lý ngoại lệ và kiểm thử tự động. Để vận dụng toàn diện các kiến thức này vào một bài toán thực tế có chiều sâu kỹ thuật, nhóm lựa chọn đề tài: \textit{``Xây dựng thư viện mạng nơ-ron đa tầng OOP từ đầu \texttt{nnlib} và ứng dụng nhận diện chữ số viết tay \texttt{digitapp}''}.
+
+Toàn bộ thư viện mạng nơ-ron --- từ lớp bọc \texttt{Tensor}, \texttt{Parameter}, các tầng tính toán gồm \texttt{Dense}, \texttt{ReLU}, \texttt{Sigmoid}, \texttt{Tanh}, \texttt{Softmax}, \texttt{Dropout}, hai lớp mở rộng \texttt{LeakyReLU} và \texttt{Flatten}, lan truyền ngược, hàm mất mát, bộ kiểm tra đạo hàm số học, đến các thuật toán tối ưu \texttt{SGD}, \texttt{Adam}, \texttt{RMSprop} và vòng lặp huấn luyện với 4 callback --- đều được cài đặt hoàn toàn từ đầu bằng \textbf{Python 3.10+ và NumPy}, không sử dụng PyTorch, TensorFlow hay scikit-learn. Trên nền thư viện đó, nhóm xây dựng ứng dụng \texttt{digitapp} gồm giao diện dòng lệnh CLI và giao diện đồ họa Tkinter theo mẫu MVP cho phép người dùng vẽ tay và nhận diện chữ số trên tập MNIST.
+
+Bản báo cáo đầy đủ này bao gồm \textbf{sơ đồ Use Case UML}, \textbf{sơ đồ lớp tổng thể gồm 46 lớp}, \textbf{trọn bộ 6 sơ đồ lớp chi tiết theo từng phân hệ phủ đủ 66/66 lớp}, \textbf{5 khung sơ đồ tuần tự khớp log \texttt{DEBUG}/\texttt{INFO}}, đặc tả chi tiết UC1--UC8, mã nguồn thực tế các quy tắc R1--R12 và 4 Design Pattern, truy vết từng ca kiểm thử T01--T24 trên 47 tệp với 300 ca kiểm thử, cùng đầy đủ số liệu và biểu đồ thực nghiệm E1--E6 kèm ảnh vẽ tay thật và minh họa 4 bước tiền xử lý R10. Nhóm rất mong nhận được góp ý từ thầy/cô để hoàn thiện sản phẩm tốt hơn.
+
+\newpage
+
+%% ============================================================================
+%% NOI DUNG CHINH (8 CHUONG + 4 PHU LUC)
+%% ============================================================================
+\input{chapters/ch1_tongquan}
+\newpage
+\input{chapters/ch2_phancong}
+\newpage
+\input{chapters/ch3_phantich}
+\newpage
+\input{chapters/ch4_thietke}
+\newpage
+\input{chapters/ch5_patterns}
+\newpage
+\input{chapters/ch6_oop}
+\newpage
+\input{chapters/ch7_testing}
+\newpage
+\input{chapters/ch8_ketluan}
+\newpage
+\input{chapters/appendices}
+
+\end{document}

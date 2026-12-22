@@ -1,0 +1,77 @@
+% Shared styling for HUST OOP UML & Sequence standalone diagrams
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc,shapes.geometric,backgrounds}
+
+\definecolor{hustred}{HTML}{CE1628}
+\definecolor{hustblue}{HTML}{1B4F72}
+\definecolor{codegreen}{HTML}{1E8449}
+\definecolor{pkgA}{HTML}{EBF5FB}
+\definecolor{pkgAbdr}{HTML}{2471A3}
+\definecolor{pkgB}{HTML}{FEF5E7}
+\definecolor{pkgBbdr}{HTML}{CA6F1E}
+\definecolor{pkgI}{HTML}{EAFAF1}
+\definecolor{pkgIbdr}{HTML}{1E8449}
+\definecolor{pkgE}{HTML}{FDEDEC}
+\definecolor{pkgEbdr}{HTML}{B03A2E}
+\definecolor{pkgP}{HTML}{F4ECF7}
+\definecolor{pkgPbdr}{HTML}{7D3C98}
+\definecolor{pkgG}{HTML}{F4F6F7}
+\definecolor{pkgGbdr}{HTML}{5D6D7E}
+\definecolor{notebg}{HTML}{FFFDE7}
+\definecolor{notebdr}{HTML}{B7950B}
+
+% Standard UML 3-compartment class box macro: \umlbox{name}{fill}{border}{header}{attrs}{methods}
+\tikzset{
+  umlcls/.style={
+    rectangle split,
+    rectangle split parts=3,
+    rectangle split part align={center,left,left},
+    rectangle split draw splits=true,
+    draw=#1,
+    thick,
+    rounded corners=1.2pt,
+    inner xsep=4pt,
+    inner ysep=2.8pt,
+    font=\scriptsize\sffamily,
+    align=left
+  },
+  umlcls2/.style={
+    rectangle split,
+    rectangle split parts=2,
+    rectangle split part align={center,left},
+    rectangle split draw splits=true,
+    draw=#1,
+    thick,
+    rounded corners=1.2pt,
+    inner xsep=4pt,
+    inner ysep=2.8pt,
+    font=\scriptsize\sffamily,
+    align=left
+  },
+  inh/.style={-{Triangle[open,length=6.5pt,width=5.5pt]}, thick, draw=black!80},
+  rea/.style={-{Triangle[open,length=6.5pt,width=5.5pt]}, thick, dashed, draw=codegreen!90!black},
+  comp/.style={{Diamond[fill=black!85,length=6.5pt,width=4.5pt]}-, thick, draw=black!85},
+  agg/.style={{Diamond[open,fill=white,length=6.5pt,width=4.5pt]}-, thick, draw=hustblue},
+  dep/.style={-{Stealth[length=5pt,width=4pt]}, dashed, semithick, draw=black!65},
+  assoc/.style={-{Stealth[length=5pt,width=4pt]}, semithick, draw=black!75},
+  rlbl/.style={font=\tiny\sffamily, fill=white, inner sep=1pt, text=black!80},
+  % Sequence diagram styles
+  spart/.style={draw=hustblue, thick, fill=pkgA, rounded corners=2pt, font=\scriptsize\sffamily\bfseries, align=center, inner xsep=5pt, inner ysep=3.5pt, minimum height=0.82cm},
+  spartB/.style={draw=pkgBbdr, thick, fill=pkgB, rounded corners=2pt, font=\scriptsize\sffamily\bfseries, align=center, inner xsep=5pt, inner ysep=3.5pt, minimum height=0.82cm},
+  spartI/.style={draw=pkgIbdr, thick, fill=pkgI, rounded corners=2pt, font=\scriptsize\sffamily\bfseries, align=center, inner xsep=5pt, inner ysep=3.5pt, minimum height=0.82cm},
+  slife/.style={dashed, gray!65, semithick},
+  scall/.style={-{Stealth[length=5pt,width=4pt]}, semithick, draw=hustblue!95!black},
+  sret/.style={-{Stealth[length=4.5pt,width=3.8pt]}, dashed, semithick, draw=black!70},
+  serr/.style={-{Stealth[length=5pt,width=4pt]}, thick, draw=hustred},
+  smsg/.style={font=\tiny\sffamily, fill=white, inner sep=1.2pt, text=black!90},
+  snote/.style={draw=notebdr, semithick, fill=notebg, rounded corners=1pt, font=\tiny\sffamily, align=left, inner xsep=3.5pt, inner ysep=2.5pt},
+  sframe/.style={draw=hustblue!80, thick, fill=blue!2, rounded corners=1.5pt},
+  sftag/.style={fill=hustblue!85, text=white, font=\tiny\sffamily\bfseries, inner xsep=4pt, inner ysep=1.5pt, anchor=north west}
+}
+% Use rectangle split part fill reliably
+\usetikzlibrary{shapes.multipart}

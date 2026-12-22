@@ -1,0 +1,230 @@
+%% ============================================================================
+%% CHUONG 3: PHAN TICH YEU CAU BAI TOAN
+%% ============================================================================
+\section{Phân tích yêu cầu bài toán}\label{sec:phantich}
+
+\subsection{Tác nhân và sơ đồ Use Case tổng quát}\label{sec:usecases}
+Hệ thống phục vụ hai nhóm tác nhân với ranh giới nghiệp vụ rõ ràng:
+\begin{itemize}[itemsep=2pt]
+  \item \textbf{Nhà phát triển, tương ứng phân hệ A:} sử dụng thư viện lõi \texttt{nnlib} thông qua \texttt{ModelController} để định nghĩa và dựng mạng từ JSON, chạy lan truyền thuận theo lô, kiểm chứng đạo hàm số học bằng \texttt{GradientChecker}, cũng như lưu và nạp mô hình nguyên tử.
+  \item \textbf{Người dùng cuối, tương ứng phân hệ B:} tương tác với ứng dụng \texttt{digitapp} qua CLI với ba lệnh \texttt{train}, \texttt{evaluate}, \texttt{predict} hoặc qua giao diện đồ họa Tkinter để huấn luyện mô hình MNIST, đánh giá độ chính xác cùng ma trận nhầm lẫn và nhận diện chữ số viết tay trực tiếp trên canvas hay từ tệp ảnh PNG/JPG.
+\end{itemize}
+
+Hình~\ref{fig:uml-usecase} mô tả đầy đủ sơ đồ Use Case UML của toàn hệ thống gồm 8 ca sử dụng chính \textbf{UC1--UC8}, các ca sử dụng dùng chung theo quan hệ \texttt{\guillemotleft include\guillemotright} và các nhánh ngoại lệ, mở rộng có điều kiện \texttt{\guillemotleft extend\guillemotright} theo quy tắc R11 và R12.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{../figures/uml_usecase.pdf}
+  \caption{Sơ đồ Use Case UML tổng thể của hệ thống \texttt{nnlib} \& \texttt{digitapp}}\label{fig:uml-usecase}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Tổng hợp 8 Use Case chia đều 4 / 4 giữa hai thành viên, ánh xạ 1--1 tới 4 Controller}\label{tab:usecases}
+\begin{tabular}{|C{0.75cm}|L{2.9cm}|L{2.25cm}|C{0.7cm}|L{5.1cm}|L{2.6cm}|}
+\hline
+\textbf{Mã} & \textbf{Tên Use Case} & \textbf{Actor} & \textbf{Chủ} & \textbf{Hàm điều khiển} & \textbf{Quy tắc} \\ \hline
+UC1 & Dựng mô hình từ JSON & Nhà phát triển & A & \texttt{ModelController.\allowbreak build\_model} & R5, \texttt{AppConfig} \\ \hline
+UC2 & Lan truyền thuận lô & Nhà phát triển & A & \texttt{ModelController.\allowbreak forward} & R1, R2, R3, R4 \\ \hline
+UC3 & Kiểm tra gradient & Nhà phát triển & A & \texttt{ModelController.\allowbreak check\_gradients} & R2, R4, \texttt{float64} \\ \hline
+UC4 & Lưu và nạp mô hình & Cả hai & A & \texttt{ModelController.\allowbreak save / load} & R6: \texttt{.json + .npz} \\ \hline
+UC5 & Huấn luyện MLP & Người dùng cuối & B & \texttt{TrainController.\allowbreak train} & R7, R8, R9 \\ \hline
+UC6 & Đánh giá tập test & Người dùng cuối & B & \texttt{EvaluateController.\allowbreak evaluate} & R1, R3 eval \\ \hline
+UC7 & Nhận diện vẽ tay GUI & Người dùng cuối & B & \texttt{RecognitionController.\allowbreak recognize\_drawing} & R10, R11, R12 \\ \hline
+UC8 & Nhận diện tệp ảnh CLI & Người dùng cuối & B & \texttt{RecognitionController.\allowbreak recognize\_file} & R10, R11 \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Đặc tả chi tiết từng Use Case UC1--UC8}
+Bảng~\ref{tab:uc-detail-a} và Bảng~\ref{tab:uc-detail-b} trình bày đầy đủ tiền điều kiện, luồng sự kiện chính, luồng ngoại lệ và hậu điều kiện cho từng ca sử dụng, bám sát hành vi thực tế của 4 Controller trong \texttt{src/digitapp/controllers/}.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Đặc tả chi tiết các Use Case phân hệ A: UC1--UC4 trên \texttt{ModelController}}\label{tab:uc-detail-a}
+\begin{tabular}{|C{0.8cm}|L{2.9cm}|L{5.6cm}|L{3.5cm}|L{2.1cm}|}
+\hline
+\textbf{UC} & \textbf{Tiền điều kiện} & \textbf{Luồng chính} & \textbf{Luồng ngoại lệ} & \textbf{Hậu điều kiện} \\ \hline
+\textbf{UC1} & Tệp JSON cấu hình tồn tại và đúng cú pháp, \texttt{config.model.layers} không rỗng. &
+1. Đọc \& kiểm tra schema bằng \texttt{AppConfig.load/\allowbreak validate}. \newline
+2. Gọi \texttt{ModelBuilder.\allowbreak from\_config} duyệt từng phần tử cấu hình. \newline
+3. \texttt{LayerFactory.create} giải tên chiến lược khởi tạo \texttt{he}, \texttt{xavier}, \texttt{zeros} và khởi tạo lớp. \newline
+4. Kiểm tra khớp chiều đầu vào/ra giữa hai lớp liên tiếp theo quy tắc R5. \newline
+5. Đóng gói và trả về \texttt{Sequential}; ghi log \texttt{INFO}. &
+Thiếu khóa, tên lớp lạ $\to$ \texttt{InvalidConfigError}. Lệch \texttt{out\_features} với \texttt{in\_features} lớp kế tiếp $\to$ \texttt{ShapeMismatchError}. &
+Đối tượng \texttt{Sequential} hợp lệ, sẵn sàng forward/train. \\ \hline
+\textbf{UC2} & Mô hình \texttt{Sequential} đã có ít nhất 1 lớp; đầu vào \texttt{x} là mảng hoặc Tensor số 2D hữu hạn. &
+1. Chuyển đổi đầu vào sang \texttt{Tensor} qua \texttt{\_to\_tensor}. \newline
+2. Lưu trạng thái \texttt{training} gốc; nếu \texttt{eval\_mode=True} thì gọi \texttt{model.eval()} để tắt \texttt{Dropout} theo R3. \newline
+3. Lan truyền qua từng lớp con theo thứ tự. \newline
+4. Trong khối \texttt{finally}, khôi phục trạng thái \texttt{training} ban đầu. \newline
+5. Ghi log \texttt{DEBUG} shape đầu ra và trả về \texttt{Tensor}. &
+Sai số đặc trưng $\to$ \texttt{ShapeMismatchError}. Mô hình rỗng $\to$ \texttt{StateError}. Chứa \texttt{NaN}/\texttt{Inf} $\to$ \texttt{InvalidConfigError}. &
+Trả về xác suất $(N, C)$; trạng thái \texttt{training} của model không bị làm bẩn. \\ \hline
+\textbf{UC3} & Mô hình, dữ liệu \texttt{x, y} dạng \texttt{float64}, hàm mất mát \texttt{ILossFunction}; nếu dùng \texttt{Dropout} phải đặt seed cố định. &
+1. Chuyển sang chế độ tính toán kiểm tra. \newline
+2. Tính gradient giải tích qua \texttt{forward} $\to$ \texttt{loss.backward} $\to$ \texttt{model.backward}. \newline
+3. Nhiễu từng phần tử bằng sai phân trung tâm $(J(\theta+\epsilon)-J(\theta-\epsilon))/(2\epsilon)$ với $\epsilon=10^{-5}$. \newline
+4. Tính sai số tương đối cho từng tham số và đầu vào nếu được yêu cầu. &
+Sai shape/dtype hoặc xác suất nằm ngoài $(\epsilon, 1-\epsilon)$ ở \texttt{CrossEntropyLoss} $\to$ \texttt{ShapeMismatchError} / \texttt{InvalidConfigError}. &
+Trả từ điển sai số tương đối; đạt yêu cầu khi mọi sai số $< 10^{-5}$. \\ \hline
+\textbf{UC4} & Đường dẫn hợp lệ; khi lưu cần đối tượng kế thừa \texttt{Layer}; khi nạp cần cả cặp \texttt{.json} và \texttt{.npz}. &
+\textbf{Lưu:} serialize kiến trúc + metadata shape/dtype $\to$ ghi tệp tạm $\to$ đổi tên nguyên tử sang \texttt{.json/.npz}.\newline
+\textbf{Nạp:} đọc \texttt{.json}, xác minh \texttt{format\_version == 1} theo R6 $\to$ dựng lại \texttt{Sequential} qua \texttt{LayerFactory} + \texttt{ModelBuilder} $\to$ mở \texttt{.npz} với \texttt{allow\_pickle=False} $\to$ khớp tập khóa/shape/dtype $\to$ nạp nguyên tử \texttt{load\_state\_dict}, rollback nếu lỗi. &
+Thiếu tệp, hỏng JSON, sai phiên bản hoặc lệch khóa $\to$ \texttt{ModelFileError}. Lệch shape $\to$ \texttt{ShapeMismatchError} và giữ nguyên trọng số cũ. &
+Cặp tệp \texttt{.json + .npz} đồng nhất hoặc mô hình khôi phục nguyên trạng. \\ \hline
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Đặc tả chi tiết các Use Case phân hệ B: UC5--UC8 trên \texttt{Train}, \texttt{Evaluate}, \texttt{RecognitionController}}\label{tab:uc-detail-b}
+\begin{tabular}{|C{0.8cm}|L{2.9cm}|L{5.6cm}|L{3.5cm}|L{2.1cm}|}
+\hline
+\textbf{UC} & \textbf{Tiền điều kiện} & \textbf{Luồng chính} & \textbf{Luồng ngoại lệ} & \textbf{Hậu điều kiện} \\ \hline
+\textbf{UC5} & Có bộ dữ liệu IDX MNIST tại \texttt{raw\_dir} và tệp cấu hình \texttt{config.json}. &
+1. Nạp cấu hình, áp dụng ghi đè từ CLI cho \texttt{epochs, batch\_size, lr, optimizer, seed}.\newline
+2. Đọc \texttt{MnistDataset.\allowbreak from\_idx}, tách train/val tất định theo \texttt{seed} ở R9.\newline
+3. Dựng mô hình qua \texttt{ModelController.\allowbreak build\_model} tức UC1.\newline
+4. Tạo optimizer qua \texttt{OptimizerFactory.\allowbreak from\_config}.\newline
+5. Gắn \texttt{LoggingCallback}, \texttt{EarlyStopping} theo R8, \texttt{extra\_callbacks}; chạy \texttt{Trainer.fit}.\newline
+6. Lưu mô hình kết quả qua UC4. &
+Dữ liệu IDX sai magic hoặc chiều dài $\to$ \texttt{DataFormatError}. Tham số âm, sai hoặc không đủ ảnh $\to$ \texttt{InvalidConfigError}. &
+Mô hình tốt nhất được lưu; trả về \texttt{model, history, final\_metrics}. \\ \hline
+\textbf{UC6} & Mô hình \texttt{.json/.npz} đã huấn luyện và bộ dữ liệu test IDX hợp lệ. &
+1. Nạp mô hình bằng \texttt{IModelRepository.\allowbreak load} tức UC4.\newline
+2. Đọc tập test \texttt{MnistDataset}, chuẩn hóa $[0, 1]$, tạo \texttt{DataLoader(shuffle=False)}.\newline
+3. Đặt \texttt{model.eval()}, duyệt toàn bộ batch tính loss trung bình và dự đoán \texttt{argmax}.\newline
+4. Cập nhật \texttt{ConfusionMatrix} $10\times 10$, tính accuracy và recall từng lớp. &
+Thiếu tệp mô hình $\to$ \texttt{ModelFileError}. Thiếu hoặc lỗi tệp IDX $\to$ \texttt{DataFormatError}. Lệch kích thước ảnh $\to$ \texttt{ShapeMismatchError}. &
+Trả về \texttt{loss, accuracy, num\_samples, table} in ra terminal. \\ \hline
+\textbf{UC7} & GUI đã khởi động và nạp mô hình qua \texttt{Recognition\allowbreak Presenter.\allowbreak initialize}. &
+1. Người dùng vẽ nét trắng trên canvas đen $280\times 280$ và nhấn \textit{Dự đoán}.\newline
+2. \texttt{View} gọi \texttt{Presenter.\allowbreak on\_predict\_drawing()}, lấy ảnh PIL.\newline
+3. \texttt{RecognitionController} gọi \texttt{DigitPreprocessor.\allowbreak process\_to\_2d} theo R10: cắt bbox, co cạnh 20, căn tâm khối lượng, chuẩn hóa $[0,1]$.\newline
+4. \texttt{Predictor.predict} chạy \texttt{eval() + forward}, kiểm tra ngưỡng \texttt{0.60} theo R11.\newline
+5. \texttt{View.show\_result} cập nhật nhãn, độ tự tin và 10 thanh xác suất. &
+Tổng cường độ ảnh $\le$ ngưỡng theo R12 $\to$ bắt \texttt{EmptyCanvasError}, trả \texttt{RecognitionResult} có \texttt{is\_empty=True}, hiển thị cảnh báo thân thiện. Dưới ngưỡng tin cậy $\to$ ``Không chắc chắn''. &
+Cập nhật màn hình kết quả và thanh trạng thái; giữ nguyên nét vẽ. \\ \hline
+\textbf{UC8} & Đường dẫn ảnh PNG/JPG hợp lệ và mô hình đã được lưu. &
+1. \texttt{CliApp} gọi \texttt{RecognitionController.\allowbreak recognize\_file}.\newline
+2. Mở ảnh qua Pillow, tự động đảo màu nền trắng/chữ đen nếu viền sáng với \texttt{auto\_invert=True}.\newline
+3. Tái sử dụng cùng pipeline R10 + R11 như UC7.\newline
+4. Sắp xếp giảm dần xác suất, in dự đoán chính và Top-3 ra terminal, thoát mã 0. &
+Không tìm thấy ảnh hoặc ảnh hỏng $\to$ thông báo lỗi ra \texttt{stderr}, mã thoát 1. Ảnh trắng rỗng theo R12 $\to$ in cảnh báo, mã thoát 1. &
+In kết quả phân loại, độ tin cậy và Top-3 xác suất. \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Hệ thống lớp thực thể dùng chung}\label{sec:entities}
+Khác với các bản thiết kế giấy chỉ liệt kê danh từ trên lý thuyết, toàn bộ \textbf{66 lớp, interface và exception} của dự án đều tồn tại thực tế trong \texttt{src/} và được kiểm tra tự động bởi \texttt{tests/unit/test\_uml\_sync.py}. Bảng~\ref{tab:entities} mô tả vai trò và các thuộc tính chính của nhóm lớp thực thể trọng tâm, vượt yêu cầu tối thiểu 15 lớp; danh mục đầy đủ cả 66 lớp nằm ở Phụ lục~\ref{app:classes}.
+
+{\setlength{\tabcolsep}{3pt}\scriptsize
+\begin{longtable}{|L{2.45cm}|L{2.6cm}|L{3.15cm}|L{3.7cm}|L{3.15cm}|}
+\caption{Các lớp thực thể và đối tượng miền cốt lõi cùng giải thích thuộc tính}\label{tab:entities}\\
+\hline
+\textbf{Lớp} & \textbf{Module} & \textbf{Thuộc tính chính} & \textbf{Ý nghĩa nghiệp vụ} & \textbf{Bất biến / Ràng buộc} \\ \hline
+\endfirsthead
+\hline
+\textbf{Lớp} & \textbf{Module} & \textbf{Thuộc tính chính} & \textbf{Ý nghĩa nghiệp vụ} & \textbf{Bất biến / Ràng buộc} \\ \hline
+\endhead
+\texttt{Tensor} & \texttt{nnlib.\allowbreak tensor} & \texttt{\#\_data: ndarray} & Bọc mảng NumPy theo chuẩn batch-first \texttt{(N, D)}; mặc định ép \texttt{float32}, giữ nguyên \texttt{float64}. & Không chấp nhận dữ liệu phi số; cấm đổi \texttt{shape} khi gán \texttt{data}. \\ \hline
+\texttt{Parameter} & \texttt{nnlib.\allowbreak tensor} & \texttt{-\_name: str}, \texttt{-\_grad: ndarray} & Kế thừa \texttt{Tensor}, biểu diễn trọng số học được kèm bộ đệm đạo hàm cùng shape và dtype. & \texttt{zero\_grad()} đặt toàn bộ gradient về 0 trước mỗi bước lặp. \\ \hline
+\texttt{Layer} ABC & \texttt{nnlib.layers.\allowbreak base} & \texttt{\#\_name: str}, \texttt{\#\_training: bool} & Lớp cơ sở trừu tượng vai trò Component cho mọi tầng mạng nơ-ron. & Mặc định \texttt{\_training=True}; kiểm tra cache trước \texttt{backward()}. \\ \hline
+\texttt{Dense} & \texttt{nnlib.layers.\allowbreak dense} & \texttt{-\_in/out\_\allowbreak features}, \texttt{-\_weights}, \texttt{-\_bias}, \texttt{-\_cache\_x} & Tầng kết nối đầy đủ $y = xW + b$, hợp thành hai \texttt{Parameter}. & \texttt{W} có shape $(D_{in}, D_{out})$, \texttt{b} có shape $(D_{out},)$. \\ \hline
+\texttt{Dropout} & \texttt{nnlib.layers.\allowbreak dropout} & \texttt{-\_rate}, \texttt{-\_seed}, \texttt{-\_rng}, \texttt{-\_mask}, \texttt{-\_cache\_meta} & Inverted Dropout; giữ lại nơ-ron với xác suất $1-p$ và nhân $1/(1-p)$. & $0 \le p < 1$; tắt hoàn toàn ở chế độ \texttt{eval()}. \\ \hline
+\texttt{LeakyReLU} & \texttt{nnlib.layers.\allowbreak leaky\_relu} & \texttt{-\_alpha: float}, \texttt{-\_input\_dtype} & Lớp mở rộng A1: $f(x)=x$ nếu $x>0$, ngược lại $\alpha x$. & $0 \le \alpha < 1$; tự đăng ký vào \texttt{LayerFactory}. \\ \hline
+\texttt{Flatten} & \texttt{nnlib.layers.\allowbreak flatten} & \texttt{-\_input\_shape}, \texttt{-\_input\_dtype} & Lớp mở rộng A2: làm phẳng $(N, d_1, \dots, d_k) \to (N, D)$. & Đầu vào $\ge 2$ chiều với mọi chiều $> 0$; khôi phục shape khi backward. \\ \hline
+\texttt{Sequential} & \texttt{nnlib.layers.\allowbreak sequential} & \texttt{-\_layers: list[Layer]}, \texttt{-\_has\_\allowbreak forwarded} & Composite chứa danh sách lớp con, hỗ trợ lồng nhau nhiều cấp. & Chặn chu trình tự chứa; nạp \texttt{load\_state\_dict} nguyên tử. \\ \hline
+\texttt{CrossEntropyLoss} & \texttt{nnlib.\allowbreak losses} & \texttt{-\_eps: float}, \texttt{-\_cache: tuple} & Hàm mất mát phân loại đa lớp kèm kẹp xác suất an toàn theo R4. & $0 < \epsilon < 0{,}5$; chia trung bình theo kích thước batch $N$. \\ \hline
+\texttt{SGD} / \texttt{Adam} & \texttt{nnlib.\allowbreak optim} & \texttt{-\_lr}, \texttt{-\_momentum, -\_velocities}; \texttt{-\_beta1/2, -\_m, -\_v, -\_t} & Hai chiến lược tối ưu cốt lõi của phân hệ B cập nhật tham số tại chỗ theo R7. & Giữ nguyên shape/dtype trạng thái giữa các bước; từ chối \texttt{lr<=0}. \\ \hline
+\texttt{RMSprop} & \texttt{nnlib.optim.\allowbreak rmsprop} & \texttt{-\_rho}, \texttt{-\_eps}, \texttt{-\_sq\_avg} & Lớp mở rộng B1: trung bình động lũy thừa của bình phương gradient. & $0 \le \rho < 1$, $\epsilon > 0$; tự đăng ký vào \texttt{OptimizerFactory}. \\ \hline
+\texttt{TrainingHistory} & \texttt{nnlib.\allowbreak training} & \texttt{-\_records: list[dict]} & Lưu trữ nhật ký chỉ số loss, acc, elapsed\_s qua từng epoch. & Trả bản sao khi đọc, tránh sửa ngoài ý muốn từ caller. \\ \hline
+\texttt{EarlyStopping} & \texttt{nnlib.\allowbreak training} & \texttt{-\_patience, -\_min\_delta, -\_best, -\_wait, -\_best\_weights} & Observer dừng sớm khi chỉ số theo dõi không cải thiện theo R8. & Lưu bản sao trọng số tốt nhất; khôi phục khi kết thúc. \\ \hline
+\texttt{CsvLogger\allowbreak Callback} & \texttt{nnlib.training.\allowbreak csv\_logger} & \texttt{-\_filepath, -\_append, -\_fieldnames, -\_rows\_written} & Lớp mở rộng B2: xuất chỉ số từng epoch ra tệp CSV ổn định cột. & Tự tạo thư mục cha nếu thiếu; hỗ trợ chế độ \texttt{append}. \\ \hline
+\texttt{MnistDataset} & \texttt{digitapp.data.\allowbreak dataset} & \texttt{-\_images: ndarray}, \texttt{-\_labels: ndarray} & Đọc tệp IDX nhị phân MNIST kể cả \texttt{.gz} và tách train/val theo R9. & Hai tập train/val rời nhau, hợp đủ $N$ mẫu, mỗi tập $\ge 1$ mẫu. \\ \hline
+\texttt{DataLoader} & \texttt{digitapp.data.\allowbreak dataloader} & \texttt{-\_dataset, -\_batch\_size, -\_shuffle, -\_one\_hot, -\_rng} & Bộ sinh mini-batch kết hợp \texttt{OneHotEncoder} theo từng epoch. & Hỗ trợ trộn tất định bằng \texttt{seed}. \\ \hline
+\texttt{Digit\allowbreak Preprocessor} & \texttt{digitapp.data.\allowbreak preprocessor} & \texttt{-\_target\_size=28, -\_box\_size=20, -\_empty\_\allowbreak threshold} & Chuẩn hóa ảnh vẽ tay về ma trận $28\times28$ trong $[0,1]$ theo chuẩn MNIST ở R10/R12. & Không cắt mất nét khi dịch tâm khối lượng; báo \texttt{EmptyCanvasError} khi trống. \\ \hline
+\texttt{Confusion\allowbreak Matrix} & \texttt{digitapp.\allowbreak metrics} & \texttt{-\_num\_classes}, \texttt{-\_matrix} & Tích lũy ma trận nhầm lẫn $C\times C$, tính accuracy và recall từng lớp. & Dòng là nhãn thật, cột là nhãn dự đoán. \\ \hline
+\texttt{AppConfig} & \texttt{digitapp.\allowbreak config} & \texttt{-\_path: Path}, \texttt{-\_values: dict} & Nạp và kiểm tra schema \texttt{config/config.json} gồm 4 khối cấu hình. & Validate chặt kiểu dữ liệu, phạm vi giá trị trước khi khởi tạo lõi. \\ \hline
+\texttt{Prediction} & \texttt{digitapp.\allowbreak predictor} & \texttt{digit, probabilities, confidence, is\_confident, message} & Dataclass bất biến gói kết quả suy luận thô từ \texttt{Predictor}. & Luôn chứa đủ phân phối xác suất cho 10 lớp. \\ \hline
+\texttt{Recognition\allowbreak Result} & \texttt{digitapp.\allowbreak controllers} & \texttt{digit, probabilities, confidence, is\_confident, is\_empty, message, prediction, processed\_image} & Dataclass kết quả thống nhất giữa Controller, CLI và GUI View. & Cho phép biểu diễn an toàn cả trường hợp canvas trống với \texttt{is\_empty=True}. \\ \hline
+\end{longtable}}
+
+\subsection{Đặc tả 12 quy tắc nghiệp vụ}\label{sec:rules}
+Tất cả 12 quy tắc nghiệp vụ từ R1 đến R12 đều được cài đặt trực tiếp vào mã nguồn với thẻ chú thích chuẩn \texttt{\# Rule Rn} để giảng viên và nhóm dễ dàng tra cứu, kiểm thử và đối chiếu. Bảng~\ref{tab:rules} liệt kê chính xác vị trí tệp và số dòng của từng quy tắc.
+
+{\setlength{\tabcolsep}{3pt}\scriptsize
+\begin{longtable}{|C{0.75cm}|L{5.6cm}|L{5.6cm}|L{3.1cm}|}
+\caption{Đặc tả 12 quy tắc nghiệp vụ gắn nhãn \texttt{\# Rule R1--R12} trong mã nguồn \texttt{src/}}\label{tab:rules}\\
+\hline
+\textbf{Mã} & \textbf{Nội dung quy tắc nghiệp vụ} & \textbf{Vị trí cài đặt \texttt{file:line}} & \textbf{Xử lý khi vi phạm} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mã} & \textbf{Nội dung quy tắc nghiệp vụ} & \textbf{Vị trí cài đặt \texttt{file:line}} & \textbf{Xử lý khi vi phạm} \\ \hline
+\endhead
+R1 & Kiểm tra tương thích shape đầu vào $(N, D_{in})$ và ép \texttt{dtype} của \texttt{x} theo trọng số trong \texttt{Dense.forward}. & \texttt{nnlib/layers/\allowbreak dense.py:97} & Ném \texttt{ShapeMismatchError}. \\ \hline
+R2 & Bắt buộc gọi \texttt{forward()} trước \texttt{backward()} trên mọi lớp và hàm mất mát bằng kiểm tra cache. & \texttt{layers/\allowbreak base.py:62}; \texttt{dense.py:106}; \texttt{activations.py:\allowbreak 50,77,94,133}; \texttt{dropout.py:85}; \texttt{flatten.py:39}; \texttt{leaky\_relu.py:55}; \texttt{sequential.py:94}; \texttt{losses/base.py:29}; \texttt{losses/losses.py:\allowbreak 36,85} & Ném \texttt{StateError}. \\ \hline
+R3 & Inverted Dropout: \texttt{train()} nhân ngẫu nhiên mask$/(1-p)$; \texttt{eval()} hoặc $p=0$ trả nguyên bản sao đầu vào. & \texttt{nnlib/layers/\allowbreak dropout.py:\allowbreak 32,72} & Đảm bảo tất định khi suy luận; validate $p\in[0,1)$. \\ \hline
+R4 & Ổn định số học: Softmax trừ $\max(x)$ trước $\exp$; Cross-Entropy kẹp $p \in [\epsilon, 1-\epsilon]$ tránh $\log 0$ và tràn số. & \texttt{layers/\allowbreak activations.py:123}; \texttt{losses/\allowbreak losses.py:69} & Không phát sinh \texttt{NaN}/\texttt{Inf}; validate $\epsilon$. \\ \hline
+R5 & Khớp chiều giữa các lớp liên tiếp khi ghép mạng bằng \texttt{ModelBuilder} từ dict JSON hoặc đối tượng \texttt{Layer}. & \texttt{nnlib/models/\allowbreak builder.py:\allowbreak 105,139} & Ném \texttt{ShapeMismatchError} hoặc \texttt{InvalidConfigError}. \\ \hline
+R6 & Lưu/nạp mô hình nguyên tử qua tệp tạm; kiểm tra \texttt{format\_version == 1}, khóa/shape/dtype, \texttt{allow\_pickle=False}; rollback nếu lỗi. & \texttt{nnlib/io/\allowbreak npz\_repository.py:235}; \texttt{layers/base.py:77}; \texttt{sequential.py:131} & Ném \texttt{ModelFileError} hoặc \texttt{ShapeMismatchError}, giữ nguyên trạng thái cũ. \\ \hline
+R7 & Optimizer chỉ nhận tham số hợp lệ \texttt{lr>0}, $0\le\beta<1$, \texttt{eps>0}; bảo toàn shape/dtype trạng thái \texttt{m, v, velocities, sq\_avg}. & \texttt{optim/base.py:23}; \texttt{sgd.py:\allowbreak 24,51}; \texttt{adam.py:\allowbreak 42,64,79,131}; \texttt{rmsprop.py:\allowbreak 41,58,73,107} & Ném \texttt{InvalidConfigError} hoặc \texttt{ShapeMismatchError}. \\ \hline
+R8 & EarlyStopping theo dõi \texttt{monitor} mặc định \texttt{val\_loss}, chờ đủ \texttt{patience} epoch không giảm vượt \texttt{min\_delta} thì dừng và khôi phục trọng số tốt nhất. & \texttt{nnlib/training/\allowbreak callbacks.py:\allowbreak 192,283,306} & Gọi \texttt{request\_stop()} và \texttt{load\_state\_dict(best)}. \\ \hline
+R9 & Tách train/val tất định theo \texttt{seed}: hai tập không giao nhau, hợp đủ $N$ mẫu, mỗi tập $\ge 1$ mẫu; shuffle xác định trong \texttt{DataLoader}. & \texttt{digitapp/data/\allowbreak dataset.py:184}; \texttt{dataloader.py:33} & Ném \texttt{InvalidConfigError}. \\ \hline
+R10 & Tiền xử lý ảnh chuẩn MNIST: chuyển xám, cắt khung bao nét vẽ, co cạnh dài $=20$ px bằng LANCZOS, đặt vào khung $28\times28$ theo tâm khối lượng không cắt nét, chuẩn hóa $[0, 1]$. & \texttt{digitapp/data/\allowbreak preprocessor.py:\allowbreak 50,225,286} & Ném \texttt{DataFormatError} nếu ảnh không hợp lệ. \\ \hline
+R11 & Ngưỡng tự tin khi suy luận: chỉ hiển thị ``Dự đoán: $d$ với $p$\%'' khi $\max(p) \ge 0{,}60$; ngược lại báo ``Không chắc chắn''. & \texttt{digitapp/\allowbreak predictor.py:180} & Đánh dấu \texttt{is\_confident=False}, giữ nguyên Top-3. \\ \hline
+R12 & Phát hiện canvas trống khi tổng cường độ $\le$ \texttt{empty\_threshold}: bỏ qua suy luận, trả kết quả cảnh báo thân thiện. & \texttt{data/\allowbreak preprocessor.py:230}; \texttt{controllers/\allowbreak recognition\_\allowbreak controller.py:309} & Bắt \texttt{EmptyCanvasError}, trả \texttt{is\_empty=True}. \\ \hline
+\end{longtable}}
+
+Minh họa mã nguồn thực tế cho hai cặp quy tắc quan trọng nhất là R1/R2 trong \texttt{Dense} và R11 trong \texttt{Predictor}:
+
+\begin{lstlisting}[language=Python, caption={Cài đặt quy tắc R1 và R2 trong \texttt{src/nnlib/layers/dense.py}}, label={lst:rule-r1r2}]
+    def forward(self, x: Tensor) -> Tensor:
+        """Tinh y = xW + b; tu dong ep x ve dtype cua lop va luu ban sao cache."""
+        # Rule R1
+        x.check_shape((None, self._in_features))
+        x_arr = x.data.astype(self._weights.dtype, copy=True)
+        self._cache_x = Tensor(x_arr)
+        out_data = x_arr @ self._weights.data + self._bias.data
+        return Tensor(out_data)
+
+    def backward(self, grad_out: Tensor) -> Tensor:
+        """Cong don gradient cho W, b va tra ve dL/dx cung dtype voi lop."""
+        # Rule R2
+        cache_x = self._require_cache(self._cache_x)
+        batch_size = cache_x.shape[0]
+        grad_out.check_shape((batch_size, self._out_features))
+        g = grad_out.data.astype(self._weights.dtype, copy=False)
+        self._weights.grad += cache_x.data.T @ g
+        self._bias.grad += np.sum(g, axis=0)
+        return Tensor(g @ self._weights.data.T)
+\end{lstlisting}
+
+\begin{lstlisting}[language=Python, caption={Cài đặt quy tắc R11 (ngưỡng tin cậy 0,60) trong \texttt{src/digitapp/predictor.py}}, label={lst:rule-r11}]
+        row = probs_arr[0]
+        probabilities = tuple(float(prob) for prob in row)
+        digit = int(np.argmax(row))
+        confidence = float(probabilities[digit])
+
+        # Rule R11: duoi nguong tu tin thi bao "Khong chac chan"
+        is_confident = confidence >= self._threshold
+        message = (
+            f"Dự đoán: {digit} ({confidence * 100:.1f}%)"
+            if is_confident
+            else "Không chắc chắn"
+        )
+\end{lstlisting}
+
+\subsection{Ranh giới giao diện và xử lý nghiệp vụ}
+Để đảm bảo thay đổi giao diện không bao giờ phải sửa lõi tính toán, hệ thống thiết lập 3 rào chắn kỹ thuật rõ rệt:
+\begin{enumerate}[itemsep=1pt]
+  \item \textbf{Không có logic nghiệp vụ trong CLI/GUI:} \texttt{CliApp} chỉ phân tích đối số \texttt{argparse} rồi chuyển lời gọi sang 3 controller; \texttt{DrawingCanvasView} chỉ nhận thao tác chuột, giữ ảnh PIL $280\times280$ và vẽ nhãn cùng thanh xác suất, không chứa một dòng NumPy tính mạng nơ-ron hay tiền xử lý nào.
+  \item \textbf{Mẫu MVP ở tầng GUI:} \texttt{RecognitionPresenter} đứng giữa interface \texttt{IRecognitionView} và \texttt{RecognitionController}, cho phép kiểm thử toàn bộ luồng sự kiện GUI với 6 ca kiểm thử trong \texttt{test\_recognition\_presenter.py} bằng Fake View trong môi trường không có màn hình.
+  \item \textbf{Cấm import ngược bằng kiểm thử AST tự động I2:} tệp \texttt{tests/integration/test\_architecture.py} quét cây cú pháp AST của toàn bộ \texttt{src/} để đảm bảo ba ràng buộc: \texttt{nnlib} không import \texttt{digitapp}, \texttt{tkinter} hay \texttt{PIL}; \texttt{digitapp.cli/gui} không import trực tiếp \texttt{nnlib.layers}, \texttt{optim} hay \texttt{io}; và không có PyTorch, TensorFlow hay scikit-learn xuất hiện ở bất kỳ đâu trong dự án.
+\end{enumerate}

@@ -1,0 +1,70 @@
+\documentclass[tikz,border=6pt]{standalone}
+\input{uml_style}
+
+\begin{document}
+\begin{tikzpicture}[yscale=0.76]
+  \def\xC{0.0}
+  \def\xMC{2.4}
+  \def\xRepo{5.1}
+  \def\xLF{8.0}
+  \def\xMB{10.8}
+  \def\xSeq{13.5}
+
+  \node[font=\small\sffamily\bfseries, text=hustblue!95!black] at (6.75, 1.85)
+    {Sơ đồ tuần tự (2B): Nạp lại cấu trúc \& trọng số từ \texttt{.json + .npz} (UC4, Rule R6)};
+
+  \node[spartB] (hC)    at (\xC,   0.5) {Caller\\/ EvalCtrl};
+  \node[spart]  (hMC)   at (\xMC,  0.5) {Model\\Controller};
+  \node[spartI] (hRepo) at (\xRepo,0.5) {NpzModel\\Repository};
+  \node[spart]  (hLF)   at (\xLF,  0.5) {LayerFactory};
+  \node[spart]  (hMB)   at (\xMB,  0.5) {ModelBuilder};
+  \node[spart]  (hSeq)  at (\xSeq, 0.5) {Sequential};
+
+  \foreach \x in {\xC,\xMC,\xRepo,\xLF,\xMB,\xSeq} {
+    \draw[slife] (\x,-0.2) -- (\x,-13.8);
+  }
+
+  % Loop 1: deserialize children
+  \draw[sframe] (\xRepo-0.55,-4.05) rectangle (\xLF+1.35,-6.95);
+  % Loop 2: atomic load_state_dict
+  \draw[sframe] (\xSeq-0.75,-10.65) rectangle (\xSeq+2.25,-12.10);
+
+  \fill[pkgI, draw=pkgIbdr, thin] (\xRepo-0.12,-1.85) rectangle (\xRepo+0.12,-12.6);
+  \fill[pkgA, draw=pkgAbdr, thin] (\xSeq-0.12,-10.15) rectangle (\xSeq+0.12,-12.25);
+
+  \draw[scall] (\xC,-0.8) -- node[smsg,above]{1. load\_model(``demo\_mlp'')} (\xMC,-0.8);
+  \node[snote, anchor=north west] at (\xMC+0.2,-0.95) {\_validate\_path(``demo\_mlp'')};
+  \draw[scall] (\xMC,-1.95) -- node[smsg,above]{2. load(``demo\_mlp'')} (\xRepo-0.12,-1.95);
+  \node[snote, anchor=west] at (\xRepo+0.3,-2.55) {\_resolve\_paths $\to$ (.json, .npz)\\Đọc JSON, kiểm tra \texttt{format\_version == 1} \textbf{[R6]}};
+  \draw[scall] (\xRepo+0.12,-3.6) -- node[smsg,above]{3. \_deserialize\_layer(arch)} (\xRepo+0.12,-3.6);
+
+  \draw[scall] (\xRepo+0.12,-5.05) -- node[smsg,above]{4. from\_config(child)} (\xLF,-5.05);
+  \draw[scall] (\xLF,-5.7) -- node[smsg,above]{5. create(type, **params)} (\xLF,-5.7);
+  \draw[sret]  (\xLF,-6.45) -- node[smsg,below]{child\_layer} (\xRepo+0.12,-6.45);
+
+  \draw[scall] (\xRepo+0.12,-7.45) -- node[smsg,above]{6. ModelBuilder() $\to$ add() $\to$ build()} (\xMB,-7.45);
+  \draw[scall] (\xMB,-8.05) -- node[smsg,above]{7. Sequential(children)} (\xSeq,-8.05);
+  \draw[sret]  (\xSeq,-8.50) -- node[smsg,above]{\tiny model} (\xRepo+0.12,-8.50);
+  \draw[scall] (\xRepo+0.12,-9.05) -- node[smsg,above]{8. state\_dict() $\to$ expected\_state} (\xSeq,-9.05);
+  \node[snote, anchor=west] at (\xRepo+0.3,-9.60) {Mở \texttt{.npz (allow\_pickle=False)}, kiểm tra khóa/shape/dtype};
+  \draw[scall] (\xRepo+0.12,-10.30) -- node[smsg,above]{9. load\_state\_dict(loaded) \textbf{[R6]}} (\xSeq-0.12,-10.30);
+  \node[snote, anchor=north west] at (\xSeq-0.48,-11.15) {Trích prefix \texttt{"\{idx\}."}\\nạp nguyên tử / rollback};
+  \draw[sret]  (\xSeq-0.12,-12.2) -- node[smsg,below]{ok (atomic)} (\xRepo+0.12,-12.2);
+  \draw[sret]  (\xRepo-0.12,-12.6) -- node[smsg,below]{model} (\xMC,-12.6);
+
+  \node[sftag] at (\xRepo-0.55,-4.05) {loop: với mỗi lớp con trong arch[``layers'']};
+  \node[sftag] at (\xSeq-0.75,-10.65) {loop: lớp con có tham số};
+
+  \node[snote, anchor=west] at (\xMC+0.25,-13.05)
+    {\texttt{INFO model\_controller: UC4 load\_model đã nạp mô hình từ 'demo\_mlp'.}};
+  \draw[sret] (\xMC,-13.55) -- node[smsg,above]{10. model} (\xC,-13.55);
+
+  \node[spartB] at (\xC,   -14.25) {Caller};
+  \node[spart]  at (\xMC,  -14.25) {ModelCtrl};
+  \node[spartI] at (\xRepo,-14.25) {NpzRepo};
+  \node[spart]  at (\xLF,  -14.25) {LayerFactory};
+  \node[spart]  at (\xMB,  -14.25) {ModelBuilder};
+  \node[spart]  at (\xSeq, -14.25) {Sequential};
+
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,62 @@
+%% ============================================================================
+%% CHUONG 2: PHAN CONG CONG VIEC VA QUY TRINH GIT
+%% ============================================================================
+\section{Phân công công việc và quy trình Git}\label{sec:phancong}
+
+Nhóm gồm 02 thành viên cùng thực hiện toàn bộ vòng đời dự án theo mô hình \textbf{phân chia song song theo phân hệ} ngay sau khi chốt hợp đồng giao tiếp \texttt{v0.1-contract}. Cách phân chia này giúp hai thành viên phát triển độc lập, tránh xung đột mã nguồn đồng thời vẫn đảm bảo hiểu sâu thiết kế của nhau thông qua duyệt chéo Pull Request.
+
+\subsection{Phân công trách nhiệm theo phân hệ và Use Case}
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Bảng phân công công việc chi tiết giữa hai thành viên}\label{tab:team}
+\begin{tabular}{|L{2.7cm}|L{1.8cm}|L{5.6cm}|L{4.8cm}|}
+\hline
+\textbf{Thành viên} & \textbf{MSSV / Vai} & \textbf{Phân hệ \& Use Case phụ trách} & \textbf{Design Pattern \& Mở rộng} \\ \hline
+Trần Tuấn Anh & 202418834\newline Người A &
+\textbf{Lõi \texttt{nnlib} + \texttt{ModelController}}:\newline
+\texttt{tensor}, \texttt{exceptions}, \texttt{initializers}, \texttt{layers}, \texttt{losses}, \texttt{gradcheck}, \texttt{models}, \texttt{io}, \texttt{model\_controller}; UC1--UC4; 50 ảnh vẽ tay nhóm \texttt{a}; sơ đồ UML tổng thể, phân hệ và tuần tự 1, 2; thực nghiệm E1--E5; báo cáo \& slide. &
+\textbf{Composite}: \texttt{Layer}, \texttt{Dense}, \texttt{Sequential}; \textbf{Factory}: \texttt{LayerFactory}; Builder, Repository.\newline
+2 mở rộng: \texttt{LeakyReLU} \texttt{3f87869}, \texttt{Flatten} \texttt{592bd09}. \\ \hline
+Nguyễn Minh Hà & 202418890\newline Người B &
+\textbf{Tối ưu, huấn luyện \& \texttt{digitapp}}:\newline
+\texttt{optim}, \texttt{training}, \texttt{data}, \texttt{metrics}, \texttt{config}, \texttt{predictor}, \texttt{Train}, \texttt{Evaluate}, \texttt{RecognitionController}, \texttt{cli}, \texttt{gui}; UC5--UC8; 50 ảnh vẽ tay nhóm \texttt{b}; sơ đồ tuần tự 3, 4; thực nghiệm E6; script đóng gói \texttt{build\_exe.py} \& \texttt{README.md}. &
+\textbf{Strategy}: \texttt{IOptimizer}; \textbf{Observer}: \texttt{ICallback}; MVP: \texttt{IRecognitionView}.\newline
+2 mở rộng: \texttt{RMSprop} \texttt{15f3c85}, \texttt{CsvLoggerCallback} \texttt{357a185}. \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Quy trình làm việc nhóm trên Git}
+Dự án áp dụng mô hình nhánh có kiểm soát theo hướng chốt hợp đồng trước và duyệt chéo Pull Request:
+\begin{itemize}[itemsep=2pt]
+  \item \textbf{Nhánh \texttt{main}:} lưu các cột mốc phát hành ổn định, hiện giữ tag hợp đồng gốc \texttt{v0.1-contract} tại \texttt{e4cdc47}; sẵn sàng gộp từ \texttt{develop} và gắn tag \texttt{v1.0} sau khi hoàn tất đóng gói và kiểm thử độc lập tệp \texttt{.exe}.
+  \item \textbf{Nhánh \texttt{develop}:} nhánh tích hợp chính; mọi thay đổi đều đi qua nhánh tính năng riêng \texttt{feature/a-*}, \texttt{feature/b-*} và Pull Request được thành viên còn lại duyệt trước khi gộp; tính đến \texttt{1c41aec} đã hoàn tất hơn 22 PR.
+  \item \textbf{Hợp đồng giao tiếp \texttt{v0.1-contract}:} trước khi viết code chi tiết ở Tuần 2, cả nhóm thống nhất và khóa các interface dùng chung gồm \texttt{Layer}, \texttt{ILossFunction}, \texttt{IOptimizer}, \texttt{IModelRepository}, \texttt{IDataset}, \texttt{ITransform} để phân hệ B có thể kiểm thử độc lập với lớp giả \texttt{FakeLayer} mà không phải chờ phân hệ A.
+  \item \textbf{Chuẩn commit và tác giả:} sử dụng Conventional Commits gồm \texttt{feat:}, \texttt{test:}, \texttt{docs:}, \texttt{fix:}, \texttt{chore:} bằng tiếng Việt rõ nghĩa; bổ sung tệp \texttt{.mailmap} để hợp nhất định danh Git cục bộ và tài khoản GitHub web cho thống kê \texttt{git shortlog} chính xác.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Lộ trình 6 tuần phát triển dự án theo tiến độ thực tế trên nhánh \texttt{develop}}\label{tab:roadmap}
+\begin{tabular}{|C{1.3cm}|L{3.1cm}|L{5.3cm}|L{5.2cm}|}
+\hline
+\textbf{Tuần} & \textbf{Mốc chính} & \textbf{Đầu ra Người A} & \textbf{Đầu ra Người B} \\ \hline
+Tuần 1 & Hợp đồng giao tiếp & Khởi tạo repo, \texttt{pyproject.toml}, \texttt{ruff/black}, khung \texttt{nnlib}, chốt 5 interface & Khung \texttt{digitapp}, \texttt{AppConfig}, \texttt{paths.py}, gắn tag \texttt{v0.1-contract} \\ \hline
+Tuần 2 & Nền tảng toán học & \texttt{Tensor}, \texttt{Parameter}, \texttt{Dense}, \texttt{Activation}, \texttt{Dropout}, \texttt{He}, \texttt{Xavier}, \texttt{Zeros}, \texttt{CrossEntropy}, \texttt{MSE} & \texttt{SGD}, \texttt{Adam}, \texttt{OptimizerFactory}, \texttt{MnistDataset}, \texttt{DataLoader}, \texttt{Normalizer} \\ \hline
+Tuần 3 & Lắp ráp \& Kiểm chứng & \texttt{Sequential}, \texttt{LayerFactory}, \texttt{ModelBuilder}, \texttt{GradientChecker}, \texttt{NpzModelRepository}, \texttt{ModelController} & \texttt{Trainer}, \texttt{TrainingHistory}, \texttt{Logging}, \texttt{EarlyStopping}, \texttt{Checkpoint}, \texttt{ConfusionMatrix}, test XOR \\ \hline
+Tuần 4 & Tích hợp \& Ứng dụng & Test kiến trúc I2, \texttt{mnist\_tiny.npz}, \texttt{LeakyReLU}, \texttt{Flatten}, thực nghiệm E1--E5, 50 ảnh \texttt{a} & \texttt{DigitPreprocessor} R10/R12, \texttt{Predictor} R11, \texttt{RecognitionController}, CLI, GUI MVP, 50 ảnh \texttt{b} \\ \hline
+Tuần 5 & UML, E6 \& Mở rộng & Sơ đồ lớp tổng thể \& 6 phân hệ, sơ đồ tuần tự 1, 2, \texttt{test\_uml\_sync.py} 66/66 lớp & Thực nghiệm E6 trên 100 ảnh, \texttt{RMSprop}, \texttt{CsvLoggerCallback}, sơ đồ tuần tự 3, 4, \texttt{README.md} \\ \hline
+Tuần 6 & Đóng gói \& Báo cáo & \texttt{.mailmap}, đồng bộ README, sinh biểu đồ, báo cáo LaTeX \& slide HUST Red 16:9 & Đóng gói \texttt{digitapp\_gui.exe} bằng \texttt{build\_exe.py}, diễn tập demo 7 bước \& kiểm tra máy sạch \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Quy ước mã nguồn và kiểm soát chất lượng tự động}
+Để mã nguồn do hai người viết vẫn đồng nhất như một tác giả duy nhất, nhóm cấu hình sẵn \texttt{pyproject.toml} với độ dài dòng tối đa 88 ký tự, Python target 3.10 và bắt buộc vượt qua 3 kiểm tra trước khi tạo PR:
+\begin{enumerate}[itemsep=1pt]
+  \item \texttt{ruff check .} --- đảm bảo không có import thừa, biến chết hay lỗi phong cách PEP 8.
+  \item \texttt{black --check .} --- đảm bảo định dạng xuống dòng, dấu nháy kép và khoảng trắng thống nhất.
+  \item \texttt{python -m pytest -q} --- đảm bảo toàn bộ 300 kiểm thử đơn vị, tích hợp, kiến trúc AST và đồng bộ UML đều đạt 100\%.
+\end{enumerate}

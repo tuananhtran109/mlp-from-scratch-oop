@@ -1,0 +1,105 @@
+\documentclass[tikz,border=6pt]{standalone}
+\input{uml_style}
+
+\begin{document}
+\begin{tikzpicture}[yscale=0.70]
+  \def\xC{0.0}
+  \def\xTC{1.85}
+  \def\xDS{3.70}
+  \def\xDL{5.45}
+  \def\xMC{7.20}
+  \def\xOF{8.95}
+  \def\xTR{10.75}
+  \def\xSeq{12.50}
+  \def\xLoss{14.25}
+  \def\xOpt{16.00}
+  \def\xLog{17.85}
+  \def\xES{19.85}
+
+  \node[font=\small\sffamily\bfseries, text=hustblue!95!black] at (9.9, 2.0)
+    {Sơ đồ tuần tự (3): Huấn luyện MLP với \texttt{TrainController}, \texttt{Trainer}, \texttt{IOptimizer} \& \texttt{ICallback} (UC5, Phân hệ B)};
+
+  \node[spartB] (hC)   at (\xC,   0.5) {CliApp\\/ User};
+  \node[spartB] (hTC)  at (\xTC,  0.5) {Train\\Ctrl};
+  \node[spartB] (hDS)  at (\xDS,  0.5) {Mnist\\Dataset};
+  \node[spartB] (hDL)  at (\xDL,  0.5) {Data\\Loader};
+  \node[spart]  (hMC)  at (\xMC,  0.5) {Model\\Ctrl (A)};
+  \node[spartB] (hOF)  at (\xOF,  0.5) {Optim\\Factory};
+  \node[spartB] (hTR)  at (\xTR,  0.5) {Trainer};
+  \node[spart]  (hSeq) at (\xSeq, 0.5) {Seq (A)};
+  \node[spart]  (hLoss)at (\xLoss,0.5) {ILoss\\(A)};
+  \node[spartB] (hOpt) at (\xOpt, 0.5) {IOptim};
+  \node[spartB] (hLog) at (\xLog, 0.5) {Logging\\CB};
+  \node[spartB] (hES)  at (\xES,  0.5) {Early\\Stop CB};
+
+  \foreach \x in {\xC,\xTC,\xDS,\xDL,\xMC,\xOF,\xTR,\xSeq,\xLoss,\xOpt,\xLog,\xES} {
+    \draw[slife] (\x,-0.2) -- (\x,-21.4);
+  }
+
+  % Outer loop: epoch (tags drawn AFTER activation bars)
+  \draw[sframe] (\xTR-0.55,-7.55) rectangle (\xES+1.25,-18.35);
+  % Inner loop: mini-batch
+  \draw[sframe, fill=orange!3, draw=pkgBbdr!80] (\xTR-0.38,-8.85) rectangle (\xOpt+0.8,-13.65);
+  % Opt frame: EarlyStopping R8
+  \draw[sframe, fill=red!3, draw=hustred!80] (\xTR-0.38,-16.05) rectangle (\xES+1.05,-18.0);
+
+  \fill[pkgB, draw=pkgBbdr, thin] (\xTR-0.12,-6.05) rectangle (\xTR+0.12,-19.8);
+
+  % Setup calls
+  \draw[scall] (\xC,-0.8) -- node[smsg,above]{1. train(cfg, ovr)} (\xTC,-0.8);
+  \draw[scall] (\xTC,-1.45) -- node[smsg,above]{2. from\_idx() \& split(val\_ratio, seed) [R9]} (\xDS,-1.45);
+  \draw[sret]  (\xDS,-2.05) -- node[smsg,above]{\tiny train\_ds, val\_ds} (\xTC,-2.05);
+  \draw[scall] (\xTC,-2.65) -- node[smsg,above]{3. DataLoader(train/val)} (\xDL,-2.65);
+  \draw[scall] (\xTC,-3.3) -- node[smsg,above]{4. build\_model(cfg) [UC1]} (\xMC,-3.3);
+  \draw[sret]  (\xMC,-3.85) -- node[smsg,below]{model (Seq)} (\xTC,-3.85);
+  \node[snote, anchor=west] at (\xMC+0.25,-4.35) {\texttt{INFO: UC1 build\_model thành công}};
+  \draw[scall] (\xTC,-5.05) -- node[smsg,above]{5. from\_config(optim\_cfg)} (\xOF,-5.05);
+  \draw[sret]  (\xOF,-5.55) -- node[smsg,above]{\tiny SGD/Adam/RMSprop} (\xTC,-5.55);
+  \draw[scall] (\xTC,-6.18) -- node[smsg,above]{6. fit(train\_loader, epochs, val\_loader)} (\xTR-0.12,-6.18);
+  \draw[scall] (\xTR+0.12,-6.75) -- node[smsg,above]{7. on\_train\_begin(logs)} (\xLog,-6.75);
+  \draw[scall] (\xTR+0.12,-7.2) -- node[smsg,above]{8. on\_train\_begin(logs)} (\xES,-7.2);
+
+  % Epoch loop
+  \draw[scall] (\xTR+0.12,-8.35) -- node[smsg,above]{9. train()} (\xSeq,-8.35);
+  \draw[scall] (\xTR+0.12,-9.85) -- node[smsg,above]{10. zero\_grad(params)} (\xOpt,-9.85);
+  \draw[scall] (\xTR+0.12,-10.45) -- node[smsg,above]{11. forward(x)} (\xSeq,-10.45);
+  \draw[sret]  (\xSeq,-10.90) -- node[smsg,above]{\tiny y\_pred} (\xTR+0.12,-10.90);
+  \draw[scall] (\xTR+0.12,-11.45) -- node[smsg,above]{12. forward(y\_pred, y)} (\xLoss,-11.45);
+  \draw[scall] (\xTR+0.12,-12.00) -- node[smsg,above]{13. backward() $\to$ grad\_loss} (\xLoss,-12.00);
+  \draw[scall] (\xTR+0.12,-12.55) -- node[smsg,above]{14. backward(grad\_loss)} (\xSeq,-12.55);
+  \draw[scall] (\xTR+0.12,-13.20) -- node[smsg,above]{15. step(params) \textbf{[Rule R7]}} (\xOpt,-13.20);
+
+  \draw[scall] (\xTR+0.12,-14.15) -- node[smsg,above]{16. eval() \& evaluate(val\_loader) $\to$ history.record()} (\xSeq,-14.15);
+  \draw[scall] (\xTR+0.12,-14.80) -- node[smsg,above]{17. on\_epoch\_end(ep, logs)} (\xLog,-14.80);
+  \node[snote, anchor=east] at (\xLog-0.15,-15.22) {\texttt{INFO: Epoch k: train\_loss, val\_loss}};
+  \draw[scall] (\xTR+0.12,-15.85) -- node[smsg,above]{18. on\_epoch\_end(ep, logs)} (\xES,-15.85);
+
+  \draw[serr]  (\xES,-16.8) -- node[smsg,above,text=hustred]{19. request\_stop()} (\xTR+0.12,-16.8);
+  \draw[scall] (\xES,-17.45) -- node[smsg,above]{20. load\_state\_dict(best\_weights)} (\xSeq,-17.45);
+
+  % End calls
+  \draw[scall] (\xTR+0.12,-18.8) -- node[smsg,above]{21. on\_train\_end() [khôi phục best nếu cần]} (\xES,-18.8);
+  \node[snote, anchor=west] at (\xTR+0.35,-19.25) {\texttt{INFO: Kết thúc huấn luyện}};
+  \draw[sret]  (\xTR-0.12,-19.75) -- node[smsg,below]{history} (\xTC,-19.75);
+  \node[sftag] at (\xTR-0.55,-7.55) {loop: mỗi epoch (1..epochs)};
+  \node[sftag, fill=pkgBbdr] at (\xTR-0.38,-8.85) {loop: mỗi mini-batch từ train\_loader};
+  \node[sftag, fill=hustred] at (\xTR-0.38,-16.05) {opt: val\_loss không giảm đủ patience [R8]};
+
+  \draw[scall] (\xTC,-20.35) -- node[smsg,above]{22. save\_model(model, path) [UC4]} (\xMC,-20.35);
+  \draw[sret]  (\xTC,-21.05) -- node[smsg,above]{23. dict(model, history, metrics)} (\xC,-21.05);
+
+  \node[spartB] at (\xC,   -21.85) {CliApp};
+  \node[spartB] at (\xTC,  -21.85) {TrainCtrl};
+  \node[spartB] at (\xDS,  -21.85) {Dataset};
+  \node[spartB] at (\xDL,  -21.85) {DataLoader};
+  \node[spart]  at (\xMC,  -21.85) {ModelCtrl};
+  \node[spartB] at (\xOF,  -21.85) {OptimFac};
+  \node[spartB] at (\xTR,  -21.85) {Trainer};
+  \node[spart]  at (\xSeq, -21.85) {Seq};
+  \node[spart]  at (\xLoss,-21.85) {ILoss};
+  \node[spartB] at (\xOpt, -21.85) {IOptim};
+  \node[spartB] at (\xLog, -21.85) {LogCB};
+  \node[spartB] at (\xES,  -21.85) {EarlyStop};
+
+\end{tikzpicture}
+\end{document}

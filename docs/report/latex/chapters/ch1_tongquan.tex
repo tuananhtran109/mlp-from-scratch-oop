@@ -1,0 +1,86 @@
+%% ============================================================================
+%% CHUONG 1: TONG QUAN
+%% ============================================================================
+\section{Tổng quan}\label{sec:tongquan}
+
+\subsection{Lý do chọn đề tài}
+Học sâu và mạng nơ-ron đa tầng MLP hiện là nền tảng của nhiều hệ thống trí tuệ nhân tạo. Tuy nhiên, khi sinh viên chỉ sử dụng các thư viện cấp cao như PyTorch hay TensorFlow, các cơ chế bên trong --- lan truyền thuận, lan truyền ngược, khởi tạo trọng số, quản lý bộ nhớ đệm, thuật toán tối ưu, cơ chế dừng sớm và tiền xử lý ảnh --- thường bị che khuất sau một vài dòng gọi hàm.
+
+Trong học phần \textbf{Lập trình hướng đối tượng}, việc tự thiết kế và cài đặt trọn vẹn thư viện mạng nơ-ron từ đầu \texttt{nnlib} kèm ứng dụng nhận diện chữ số viết tay \texttt{digitapp} bằng Python 3.10+ và NumPy mang lại ba giá trị rõ rệt:
+\begin{enumerate}[itemsep=2pt]
+  \item \textbf{Vận dụng toàn diện LTHĐT vào bài toán thực tế:} mỗi khái niệm mạng nơ-ron như \texttt{Tensor}, \texttt{Parameter}, \texttt{Layer}, \texttt{Dense}, \texttt{Activation}, \texttt{Dropout}, \texttt{Sequential}, \texttt{Loss}, \texttt{Optimizer}, \texttt{Callback}, \texttt{Dataset}, \texttt{Transform}, \texttt{Predictor}, \texttt{View/Presenter} ánh xạ tự nhiên sang các lớp, interface và mẫu thiết kế chuẩn GoF.
+  \item \textbf{Kiểm soát hoàn toàn luồng toán học và dữ liệu:} không phụ thuộc vào thư viện học máy bên ngoài, mọi công thức giải tích đều được kiểm chứng độc lập bằng sai phân hữu hạn trên \texttt{float64} thông qua \texttt{GradientChecker}.
+  \item \textbf{Tổ chức dự án giống phần mềm chuyên nghiệp:} tách kiến trúc 4 tầng rõ ràng, chốt hợp đồng giao tiếp \texttt{v0.1-contract}, chạy 300 kiểm thử tự động, kiểm tra đồng bộ UML bằng AST, chuẩn hóa mã nguồn bằng \texttt{ruff} và \texttt{black}, rồi đóng gói bằng PyInstaller.
+\end{enumerate}
+
+\subsection{Mục tiêu}
+Đề tài đặt ra các mục tiêu định lượng cụ thể nhằm đảm bảo cả chất lượng học thuật lẫn tính đúng đắn kỹ thuật:
+\begin{itemize}[itemsep=2pt]
+  \item \textbf{Lõi thư viện \texttt{nnlib} thuần NumPy:} hỗ trợ đầy đủ \texttt{Tensor}, \texttt{Parameter}, \texttt{Dense}, \texttt{ReLU}, \texttt{Sigmoid}, \texttt{Tanh}, \texttt{Softmax}, \texttt{Dropout}, \texttt{Sequential}, \texttt{MSELoss}, \texttt{CrossEntropyLoss}, \texttt{HeInitializer}, \texttt{XavierInitializer}, \texttt{ZerosInitializer}, \texttt{SGD} có momentum, \texttt{Adam}, cùng các lớp mở rộng \texttt{LeakyReLU}, \texttt{Flatten}, \texttt{RMSprop} và \texttt{CsvLoggerCallback}.
+  \item \textbf{Độ chính xác số học:} sai số tương đối giữa đạo hàm giải tích và đạo hàm số học trung tâm trên \texttt{float64} đạt $< 10^{-5}$ cho tất cả các lớp, hàm kích hoạt và hàm mất mát.
+  \item \textbf{Hiệu năng huấn luyện trên MNIST gồm 60\,000 ảnh train và 10\,000 ảnh test:} cấu hình Adam đạt $\ge 97\%$ test accuracy; SGD đạt $\ge 95\%$ test accuracy; thực tế mô hình đóng gói \texttt{models/mnist\_mlp} đạt \textbf{98,04\%} trên tập test MNIST.
+  \item \textbf{Ứng dụng nhận diện chữ số \texttt{digitapp}:} cung cấp đủ hai giao diện dòng lệnh gồm \texttt{train}, \texttt{evaluate}, \texttt{predict} và đồ họa Tkinter theo mẫu MVP, tiền xử lý ảnh vẽ tay theo chuẩn MNIST ở quy tắc R10, cảnh báo ngưỡng tin cậy ở quy tắc R11 và xử lý an toàn canvas trống ở quy tắc R12.
+  \item \textbf{Chất lượng kỹ thuật phần mềm:} 66 lớp thực tế trong \texttt{src/} được đồng bộ 100\% với sơ đồ lớp phân hệ qua \texttt{test\_uml\_sync.py}, 4 sơ đồ tuần tự khớp log \texttt{DEBUG}/\texttt{INFO}, 4 Design Pattern GoF chính cùng các mẫu phụ trợ Builder, Repository, Template Method, MVP, đạt \textbf{300/300 kiểm thử pass} vượt yêu cầu $\ge 20$, đạt \textbf{90 commit} trên \texttt{develop} vượt yêu cầu $\ge 20$ và hỗ trợ đóng gói PyInstaller.
+\end{itemize}
+
+\subsection{Phạm vi chương trình}
+\begin{table}[H]
+\centering
+\small
+\caption{Phạm vi thực hiện và những nội dung nằm ngoài phạm vi đề tài}\label{tab:scope}
+\begin{tabular}{|L{7.2cm}|L{7.2cm}|}
+\hline
+\textbf{Trong phạm vi} & \textbf{Ngoài phạm vi} \\ \hline
+Mạng MLP truyền thẳng cho dữ liệu dạng vector lô \texttt{(N, D)} và chữ số MNIST $28\times28$ (0--9). & Mạng tích chập (CNN), mạng hồi quy (RNN/Transformer) hoặc tăng tốc GPU/CUDA. \\ \hline
+Tiền xử lý ảnh chữ số đơn (1 chữ số/ảnh), cắt khung bao, co cạnh 20 px, dịch tâm khối lượng, chuẩn hóa $[0, 1]$. & Tách nhiều chữ số liền nhau trong cùng một ảnh (segmentation / OCR dòng văn bản). \\ \hline
+Chạy offline hoàn toàn sau khi tải dữ liệu MNIST bằng script kèm theo; lưu mô hình thành cặp tệp \texttt{.json + .npz}. & Triển khai dịch vụ web/cloud API, cơ sở dữ liệu quan hệ hoặc huấn luyện phân tán. \\ \hline
+Tự cài đặt bằng Python 3.10+ và NumPy; chỉ dùng Pillow cho thao tác ảnh, Tkinter cho GUI, PyInstaller để đóng gói. & Cấm tuyệt đối PyTorch, TensorFlow, Keras, JAX và scikit-learn trong mã nguồn thực thi. \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Ngôn ngữ và công nghệ sử dụng}
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Danh mục ngôn ngữ, thư viện và công cụ kỹ thuật sử dụng trong dự án}\label{tab:techstack}
+\begin{tabular}{|L{3.2cm}|L{2.8cm}|L{8.8cm}|}
+\hline
+\textbf{Công nghệ / Công cụ} & \textbf{Phiên bản} & \textbf{Vai trò trong hệ thống} \\ \hline
+Python & $\ge 3.10$ & Ngôn ngữ chính; hỗ trợ type hint hiện đại \texttt{X | Y}, \texttt{dataclass}, \texttt{abc.ABC} và \texttt{pathlib}. \\ \hline
+NumPy & \texttt{>=1.24.0} & Tính toán mảng đa chiều, đại số tuyến tính cho toàn bộ lõi \texttt{nnlib} và lưu/nạp \texttt{.npz}. \\ \hline
+Pillow & \texttt{>=10.0.0} & Xử lý ảnh xám, co kích thước LANCZOS trong \texttt{DigitPreprocessor} và bộ đệm ảnh vẽ trên canvas GUI. \\ \hline
+Tkinter & Thư viện chuẩn & Xây dựng giao diện đồ họa vẽ tay, hiển thị kết quả và biểu đồ thanh xác suất 10 chữ số. \\ \hline
+pytest & \texttt{>=7.4.0} & Chạy 300 bài kiểm thử đơn vị, tích hợp, kiến trúc AST, đồng bộ UML và smoke test GUI/CLI. \\ \hline
+ruff \& black & \texttt{>=0.4 / >=24.0} & Kiểm tra lint tĩnh theo PEP 8 và định dạng mã nguồn thống nhất toàn nhóm. \\ \hline
+PyInstaller & \texttt{>=6.0.0} & Đóng gói ứng dụng GUI kèm \texttt{config/} và \texttt{models/} thành tệp thực thi độc lập dạng \texttt{onefile} và \texttt{onedir}. \\ \hline
+Git \& GitHub & GitHub Flow & Quản lý nhánh \texttt{main}, \texttt{develop}, \texttt{feature/*}, duyệt chéo PR và gắn tag hợp đồng \texttt{v0.1-contract}. \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Quy mô mã nguồn thực tế}
+Tính đến commit \texttt{1c41aec} trên nhánh \texttt{develop}, toàn bộ thư mục \texttt{src/} gồm \textbf{63 tệp Python} chia cân đối giữa lõi thư viện \texttt{nnlib} gồm 35 tệp với 3\,690 dòng và ứng dụng \texttt{digitapp} gồm 28 tệp với 4\,199 dòng, tổng cộng \textbf{7\,889 dòng mã nguồn} tính cả docstring tiếng Việt, chú thích quy tắc và \texttt{\_\_init\_\_.py}, chưa tính 47 tệp kiểm thử trong \texttt{tests/} và các script trong \texttt{scripts/}. Toàn bộ mã nguồn, bộ kiểm thử và cấu hình dự án được lưu trữ công khai tại \url{https://github.com/tuananhtran109/mlp-from-scratch-oop}.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Thống kê số tệp và số dòng mã nguồn theo từng package trong \texttt{src/}}\label{tab:loc-stats}
+\begin{tabular}{|L{4.8cm}|C{1.5cm}|C{1.7cm}|C{1.4cm}|L{5.1cm}|}
+\hline
+\textbf{Package} & \textbf{Tệp \texttt{.py}} & \textbf{Số dòng} & \textbf{Số lớp} & \textbf{Phân hệ phụ trách} \\ \hline
+\texttt{nnlib}: gốc, \texttt{tensor}, \texttt{gradcheck}, \texttt{exceptions} & 4 & 475 & 8 & A: lõi nền tảng \\ \hline
+\texttt{nnlib.initializers} & 3 & 124 & 4 & A: khởi tạo trọng số \\ \hline
+\texttt{nnlib.layers} & 9 & 932 & 12 & A: +2 mở rộng \texttt{LeakyReLU}, \texttt{Flatten} \\ \hline
+\texttt{nnlib.losses} & 3 & 161 & 3 & A: hàm mất mát \\ \hline
+\texttt{nnlib.models} \& \texttt{nnlib.io} & 5 & 518 & 3 & A: Builder \& Repository \\ \hline
+\texttt{nnlib.optim} & 6 & 550 & 5 & B: +1 mở rộng \texttt{RMSprop} \\ \hline
+\texttt{nnlib.training} & 5 & 930 & 7 & B: +1 mở rộng \texttt{CsvLogger} \\ \hline
+\texttt{digitapp}: gốc, \texttt{common}, \texttt{config}, \texttt{metrics} & 9 & 868 & 7 & B: ngoại lệ, cấu hình, đánh giá \\ \hline
+\texttt{digitapp.data} & 5 & 712 & 7 & B: MNIST, \texttt{DataLoader}, R10/R12 \\ \hline
+\texttt{digitapp.controllers} & 6 & 1\,327 & 5 & A: \texttt{ModelCtrl}; B: 3 Ctrl còn lại \\ \hline
+\texttt{digitapp.cli} & 3 & 375 & 1 & B: CLI 3 lệnh con \\ \hline
+\texttt{digitapp.gui} & 5 & 917 & 4 & B: Tkinter GUI theo mẫu MVP \\ \hline
+\textbf{Tổng cộng \texttt{src/}} & \textbf{63} & \textbf{7\,889} & \textbf{66} & \textbf{A: 31 lớp $\mid$ B: 35 lớp} \\ \hline
+\end{tabular}
+\end{table}
