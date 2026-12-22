@@ -93,7 +93,7 @@
       \begin{tasks}[label=\hustitemsq{\arabic*}, label-width=16pt, item-indent=20pt, label-format={\bfseries\color{white}}](2)
         \task MNIST: Adam \textbf{97,72\%} / model \textbf{98,04\%}
         \task Gradcheck \texttt{float64} $< 10^{-5}$
-        \task \textbf{66 lớp OOP}, 4 Design Pattern GoF
+        \task \textbf{66 lớp OOP}, 4 Design Pattern
         \task \textbf{300/300 test pass}, 90 commit Git
       \end{tasks}
     \end{column}
@@ -223,27 +223,6 @@
   \fullbleeddiagram{uml_overview.pdf}
 \end{frame}
 
-% Slide 2.2b: 5 loai quan he UML & lien ket xuyen phan he A <-> B (Checklist #6)
-\begin{frame}{5 loại quan hệ UML \& Liên kết xuyên phân hệ A $\leftrightarrow$ B}{5 quan hệ chuẩn và các điểm kết nối qua hợp đồng giao tiếp}
-  \scriptsize
-  \renewcommand{\arraystretch}{1.11}
-  \begin{tabularx}{\textwidth}{@{}L{2.5cm} C{1.3cm} X@{}}
-    \toprule
-    \textbf{Loại quan hệ} & \textbf{Ký hiệu} & \textbf{Ví dụ thực tế trong mã nguồn (\textbf{in đậm} = xuyên phân hệ A $\leftrightarrow$ B)} \\
-    \midrule
-    \textbf{Kế thừa} (Inheritance) & \texttt{<|--} & \texttt{Parameter} $\to$ \texttt{Tensor}; \texttt{Dense, Activation, Dropout, Flatten, Sequential} $\to$ \texttt{Layer}; \textbf{\texttt{AppError, DataFormatError, EmptyCanvasError} (B) $\to$ \texttt{NNError} (A)}. \\
-    \textbf{Thực thi} (Realization) & \texttt{<|..} & \texttt{MSE/CrossEntropy} $\to$ \texttt{ILossFunction}; \texttt{SGD/Adam/RMSprop} $\to$ \texttt{IOptimizer}; \texttt{NpzModelRepository} $\to$ \texttt{IModelRepository}; \texttt{MnistDataset} $\to$ \texttt{IDataset}; \texttt{4 Callback} $\to$ \texttt{ICallback}; \texttt{DrawingCanvasView} $\to$ \texttt{IRecognitionView}. \\
-    \textbf{Hợp thành} (Composition) & \texttt{*--} & \texttt{Dense} \texttt{*--} \texttt{Parameter} (\texttt{\_weights, \_bias}); \texttt{Trainer} \texttt{*--} \texttt{TrainingHistory}; \texttt{DataLoader} \texttt{*--} \texttt{OneHotEncoder}; \texttt{DigitRecognizerApp} \texttt{*--} \texttt{View, Presenter}. \\
-    \textbf{Kết tập} (Aggregation) & \texttt{o--} & \texttt{Sequential} \texttt{o--} \texttt{Layer}; \textbf{\texttt{Trainer, Predictor} (B) \texttt{o--} \texttt{Layer} (A)}; \textbf{\texttt{Trainer} (B) \texttt{o--} \texttt{ILossFunction} (A)}; \textbf{\texttt{Checkpoint, Controllers} (B) \texttt{o--} \texttt{IModelRepository} (A)}. \\
-    \textbf{Phụ thuộc} (Dependency) & \texttt{..>} & \textbf{\texttt{IOptimizer.step} (B) \texttt{..>} \texttt{Parameter} (A)}; \textbf{\texttt{Predictor.from\_repository} (B) \texttt{..>} \texttt{IModelRepository} (A)}; \texttt{ModelBuilder, NpzModelRepository} \texttt{..>} \texttt{LayerFactory}. \\
-    \bottomrule
-  \end{tabularx}
-  \vskip 0.3em
-  \begin{block}{\small Ba điểm chạm lõi xuyên phân hệ A $\leftrightarrow$ B (từ hợp đồng \texttt{v0.1-contract})}
-    \scriptsize \textbf{(1)} \texttt{Trainer} (B) kết tập \texttt{Layer/Sequential} và \texttt{ILossFunction} (A) \quad $\bullet$ \quad \textbf{(2)} \texttt{IOptimizer} (B) phụ thuộc \texttt{Parameter} (A) \quad $\bullet$ \quad \textbf{(3)} \texttt{Predictor} \& các Controller (B) phụ thuộc \texttt{IModelRepository} (A) --- nhờ đó hai thành viên phát triển và kiểm thử độc lập bằng \texttt{FakeLayer}.
-  \end{block}
-\end{frame}
-
 % Slide 2.3: UML Sub 1 (full-bleed)
 \begin{frame}[plain]
   \fullbleeddiagram{uml_sub1_exceptions_tensor.pdf}
@@ -300,7 +279,7 @@
 \end{frame}
 
 % Slide 2.14: OOP / SOLID / Contracts
-\begin{frame}{Nguyên lý OOP, SOLID \& 5 Interface hợp đồng}{Đảm bảo đóng gói, thay thế Liskov và ghép nối A$\leftrightarrow$B không lỗi nhau}
+\begin{frame}{Nguyên lý OOP, SOLID \& Các Interface cốt lõi}{Đóng gói, thay thế Liskov và tách ghép qua giao diện trừu tượng}
   \begin{columns}[T]
     \begin{column}{0.49\textwidth}
       \scriptsize
@@ -315,7 +294,7 @@
     \begin{column}{0.48\textwidth}
       \scriptsize
       \renewcommand{\arraystretch}{1.11}
-      \textbf{Hợp đồng giao tiếp \texttt{v0.1-contract}:}
+      \textbf{Các interface cốt lõi:}
       \begin{tabularx}{\linewidth}{@{}l X@{}}
         \toprule
         \textbf{Interface} & \textbf{Phương thức lõi} \\
@@ -333,12 +312,12 @@
 \end{frame}
 
 % Slide 2.15a: 4 Design Patterns & co che phoi hop (Checklist #9-#11)
-\begin{frame}{4 Design Pattern GoF\nocite{gamma1994gof} \& Cơ chế phối hợp khi chạy}{Lý do chọn, vai trò lớp GoF và luồng ủy quyền đa hình lúc chạy}
+\begin{frame}{4 Design Pattern\nocite{gamma1994gof} \& Cơ chế phối hợp khi chạy}{Lý do chọn, vai trò các lớp và luồng ủy quyền đa hình lúc chạy}
   \tiny
   \renewcommand{\arraystretch}{1.22}
   \begin{tabularx}{\textwidth}{@{}L{1.55cm} c L{4.1cm} X@{}}
     \toprule
-    \textbf{Mẫu GoF} & \textbf{Chủ} & \textbf{Vai trò \& Lớp chính (\texttt{src/})} & \textbf{Cơ chế phối hợp khi chạy \& Lý do chọn} \\
+    \textbf{Mẫu} & \textbf{Chủ} & \textbf{Vai trò \& Lớp chính (\texttt{src/})} & \textbf{Cơ chế phối hợp khi chạy \& Lý do chọn} \\
     \midrule
     \textbf{Composite} & A & \texttt{Layer} (Component), \texttt{Dense}, \texttt{Activation}, \texttt{Dropout}, \texttt{Flatten} (Leaf), \texttt{Sequential} (Composite) & \texttt{Sequential.forward()} lặp xuôi qua \texttt{\_layers}, \texttt{backward()} duyệt ngược, \texttt{parameters()} gom đệ quy và chặn chu trình; đa hình giúp \texttt{Trainer} không phân biệt lớp lẻ hay mạng lồng nhau. \\
     \textbf{Factory}\newline (registry) & A/B & \texttt{LayerFactory}, \texttt{OptimizerFactory} (Creator), \texttt{Layer}, \texttt{IOptimizer} (Product) & Decorator \texttt{@register("ten")} ghi lớp vào \texttt{\_registry}; \texttt{create()} tra cứu và khởi tạo từ \texttt{config.json} (loại bỏ chuỗi \texttt{if/elif} cứng trong \texttt{ModelBuilder} và \texttt{NpzModelRepository}). \\
@@ -350,45 +329,6 @@
   \begin{block}{\footnotesize Kiểm chứng cơ chế phối hợp trong bộ test}
     \scriptsize Kiểm chứng qua các bài test tự động \textbf{T10} (\texttt{Sequential} lồng nhau), \textbf{T11} (\texttt{LayerFactory}), \textbf{T13--T15} (\texttt{SGD/Adam/OptimizerFactory}), \textbf{T16--T17} (thứ tự callback \& \texttt{EarlyStopping}).
   \end{block}
-\end{frame}
-
-% Slide 2.15b: 4 bai mo rong OCP & danh gia mau (Checklist #12)
-\begin{frame}{4 Bài mở rộng OCP (0 dòng sửa mã cũ) \& Đánh giá mẫu}{Mở rộng trực tiếp bằng lớp mới, kèm đánh giá ưu nhược điểm thực tế}
-  \scriptsize
-  \renewcommand{\arraystretch}{1.16}
-  \begin{tabularx}{\textwidth}{@{}L{2.0cm} c L{3.0cm} c X@{}}
-    \toprule
-    \textbf{Mẫu mở rộng} & \textbf{Chủ} & \textbf{Lớp thêm mới} & \textbf{Commit} & \textbf{Thay đổi (\texttt{git show --stat}) \& Tích hợp} \\
-    \midrule
-    \textbf{Composite} & A & \texttt{Flatten} (\texttt{nnlib.layers}) & \texttt{592bd09} & \textbf{+181 / 0 xóa}; thêm lớp + test, hỗ trợ \texttt{Sequential} lồng nhau làm phẳng đặc trưng. \\
-    \textbf{Factory} & A & \texttt{LeakyReLU} (\texttt{nnlib.layers}) & \texttt{3f87869} & \textbf{+175 / 0 xóa}; tự đăng ký \texttt{@register("leaky\_relu")}, dùng ngay từ JSON. \\
-    \textbf{Strategy} & B & \texttt{RMSprop} (\texttt{nnlib.optim}) & \texttt{15f3c85} & \textbf{+299 / 0 xóa}; kế thừa \texttt{IOptimizer}, đăng ký \texttt{@register("rmsprop")}, chạy với \texttt{Trainer}. \\
-    \textbf{Observer} & B & \texttt{CsvLoggerCallback} & \texttt{357a185} & \textbf{+303 / 0 xóa}; thực thi \texttt{ICallback}, xuất log CSV từng epoch không sửa \texttt{Trainer}. \\
-    \bottomrule
-  \end{tabularx}
-  \vskip 0.45em
-  \begin{columns}[T]
-    \begin{column}{0.49\textwidth}
-      \begin{block}{\small Lợi ích thực tế \& Mẫu phụ trợ}
-        \scriptsize
-        \begin{itemize}[itemsep=1.5pt, topsep=1pt]
-          \item Thêm tầng, bộ tối ưu, callback chỉ cần tạo file mới + test.
-          \item Dễ kiểm thử cô lập bằng lớp giả (\texttt{FakeLayer}, \texttt{FakeView}).
-          \item \textbf{Mẫu phụ trợ:} \textbf{Builder} (\texttt{ModelBuilder}), \textbf{Repository} (\texttt{NpzModelRepository}), \textbf{Template Method} (\texttt{Activation/ILoss}), \textbf{MVP} (\texttt{digitapp.gui}).
-        \end{itemize}
-      \end{block}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{block}{\small Đánh đổi (Trade-off) cần lưu ý}
-        \scriptsize
-        \begin{itemize}[itemsep=1.5pt, topsep=1pt]
-          \item Số lượng tệp và lớp tăng lên (\textbf{66 lớp}).
-          \item Decorator \texttt{@register} đòi hỏi module được import để tự đăng ký vào \texttt{\_registry} (lỗi gõ sai tên chỉ lộ lúc chạy).
-          \item Thứ tự callback và \texttt{request\_stop()} tạo phụ thuộc ngầm nếu sắp xếp sai.
-        \end{itemize}
-      \end{block}
-    \end{column}
-  \end{columns}
 \end{frame}
 
 %% ==============================================================================
@@ -541,6 +481,23 @@
       {\tiny Recall số \textbf{7}: 0\% $\to$ 90\%; số \textbf{9}: 10\% $\to$ 60\%; acc khi tự tin (\textbf{R11}): \textbf{90,43\%}}
     \end{column}
   \end{columns}
+\end{frame}
+
+% Slide 3.6b: Doi chung voi PyTorch & scikit-learn
+\begin{frame}{Đối chứng hiệu năng: \texttt{nnlib} vs PyTorch \& scikit-learn}{MNIST 54k train / 10k test, kiến trúc 784--128--64--10, 15 epoch trên cùng CPU 8 luồng}
+  \centering
+  \includegraphics[width=0.96\textwidth,height=0.50\textheight,keepaspectratio]{\figdir/fig_benchmark_frameworks.png}
+  \vskip 0.15em
+  \scriptsize
+  \begin{tabularx}{\textwidth}{@{}L{4.7cm} L{5.0cm} X@{}}
+    \toprule
+    \textbf{Độ chính xác tập Test} & \textbf{Tốc độ huấn luyện \& Suy luận} & \textbf{Gọn nhẹ khi đóng gói} \\
+    \midrule
+    \texttt{nnlib}: \textbf{97,73\%--97,96\%} (tương đương PyTorch \textbf{97,74\%} và \texttt{sklearn} \textbf{97,71\%}). &
+    Adam 15 epoch: \textbf{14,2 s} (nhanh hơn \texttt{sklearn} 15,3 s; chậm hơn PyTorch C++ 1,36--1,47$\times$). GUI 1 ảnh: \textbf{0,06 ms}. &
+    Không phụ thuộc PyTorch/TF $\Rightarrow$ bản \texttt{.exe} PyInstaller chỉ nặng \textbf{30,3 MB}. \\
+    \bottomrule
+  \end{tabularx}
 \end{frame}
 
 % Slide 3.7: Han che & Huong phat trien

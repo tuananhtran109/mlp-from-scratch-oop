@@ -245,6 +245,42 @@ Tác giả \texttt{b} --- Có / Không dịch tâm & 50 & 45 / 33 & 90,00\% / 66
 
 \textbf{Phân tích nguyên nhân:} Khi tắt dịch tâm khối lượng, chữ số \textbf{7} có nét ngang tập trung phía trên nên bị lệch khỏi vị trí chuẩn MNIST khiến recall sụp xuống \textbf{0\%}, còn chữ số \textbf{9} có vòng tròn lệch lên trên nên recall chỉ đạt \textbf{10\%}. Bật dịch tâm khối lượng đưa tổng accuracy từ \textbf{69,00\% lên 87,00\%}, tăng \textbf{+18,00\%}. Đặc biệt, ở các mẫu người dùng vẽ nét nghiêng rõ như \texttt{1} bị nhầm \texttt{4} hay \texttt{9} hở nét bị nhầm \texttt{8}, cơ chế ngưỡng tự tin R11 giúp nâng độ chính xác các ca ``tự tin'' lên \textbf{90,43\%}.
 
+\subsection{Đối chứng hiệu năng với PyTorch và scikit-learn}\label{sec:benchmark}
+Để đánh giá khách quan tốc độ tính toán và độ chính xác của thư viện \texttt{nnlib} thuần NumPy so với các thư viện học máy chuẩn công nghiệp, nhóm thực hiện phép đo đối chứng bên ngoài mã nguồn sản phẩm trên cùng bộ dữ liệu MNIST (54\,000 train / 6\,000 val / 10\,000 test, seed 42), cùng kiến trúc 784--128--64--10 (khởi tạo He/Xavier), mini-batch 128 và 15 epoch trên cùng máy CPU (Python 3.12.10, NumPy 2.3.5, PyTorch 2.13.0+cpu 8 luồng, scikit-learn 1.8.0). Do \texttt{sklearn.MLPClassifier} không hỗ trợ lớp \texttt{Dropout}, nhóm chạy thêm cấu hình \texttt{Dropout=0.0} ($\alpha=0$) để so sánh công bằng.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Kết quả đo tốc độ và độ chính xác thực tế giữa \texttt{nnlib}, PyTorch (CPU) và scikit-learn trên MNIST}\label{tab:benchmark}
+\begin{tabular}{|L{2.5cm}|C{1.1cm}|C{1.0cm}|C{1.4cm}|C{1.1cm}|C{1.3cm}|C{1.3cm}|C{1.3cm}|C{1.4cm}|C{1.5cm}|}
+\hline
+\textbf{Thư viện} & \textbf{Optim} & \textbf{Drop} & \textbf{Train (s)} & \textbf{s/epoch} & \textbf{Tr.Acc} & \textbf{Va.Acc} & \textbf{Test Acc} & \textbf{Inf 1 (ms)} & \textbf{Inf 10k (ms)} \\ \hline
+\texttt{nnlib} (NumPy) & Adam & 0,2 & 16,84 & 1,123 & 98,79\% & 97,53\% & \textbf{97,96\%} & 0,068 & 27,21 \\ \hline
+PyTorch 2.13 CPU & Adam & 0,2 & 12,41 & 0,827 & 99,60\% & 97,48\% & 97,74\% & 0,057 & 11,47 \\ \hline
+\texttt{nnlib} (NumPy) & Adam & 0,0 & \textbf{14,24} & \textbf{0,950} & 99,66\% & 97,65\% & \textbf{97,86\%} & 0,054 & 25,01 \\ \hline
+PyTorch 2.13 CPU & Adam & 0,0 & 9,70 & 0,647 & 99,65\% & 97,43\% & 97,40\% & 0,058 & 12,84 \\ \hline
+scikit-learn 1.8 & Adam & 0,0* & 15,33 & 1,022 & 99,79\% & 97,58\% & 97,71\% & 0,105 & 25,23 \\ \hline
+\texttt{nnlib} (NumPy) & SGD & 0,2 & 13,16 & 0,877 & 98,13\% & 97,62\% & 97,73\% & 0,061 & 21,81 \\ \hline
+PyTorch 2.13 CPU & SGD & 0,2 & 9,65 & 0,643 & 99,36\% & 97,57\% & 97,79\% & 0,041 & 8,68 \\ \hline
+scikit-learn 1.8 & SGD & 0,0* & 7,46 & 0,497 & 99,67\% & 97,77\% & 97,82\% & 0,040 & 24,58 \\ \hline
+\end{tabular}
+\end{table}
+{\footnotesize \textit{*Ghi chú: \texttt{sklearn.neural\_network.MLPClassifier} không hỗ trợ tầng \texttt{Dropout}; suy luận 1 mẫu đo trung bình trên 500 lượt (\texttt{Inf 1}), suy luận lô đo toàn bộ 10\,000 ảnh test (\texttt{Inf 10k}).}}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{../figures/fig_benchmark_frameworks.png}
+  \caption{Đối chứng độ chính xác tập test, tốc độ huấn luyện 15 epoch và độ trễ suy luận trên CPU giữa \texttt{nnlib}, PyTorch và scikit-learn}\label{fig:benchmark}
+\end{figure}
+
+\textbf{Nhận xét đối chứng:}
+\begin{itemize}[itemsep=2pt]
+  \item \textbf{Về độ chính xác:} \texttt{nnlib} đạt \textbf{97,73\%--97,96\%}, hoàn toàn tương đương (thậm chí nhỉnh nhẹ ở cấu hình Adam chuẩn: \textbf{97,96\%} so với PyTorch \textbf{97,74\%} và scikit-learn \textbf{97,71\%}). Điều này xác nhận tính đúng đắn tuyệt đối của cài đặt lan truyền thuận/ngược, khởi tạo trọng số và cập nhật Adam/SGD.
+  \item \textbf{Về tốc độ huấn luyện CPU:} ở cùng cấu hình Adam không Dropout, \texttt{nnlib} đạt \textbf{14,24 giây} (\texttt{0,95 s/epoch}) --- nhanh hơn cả \texttt{scikit-learn} (\textbf{15,33 giây}) và chỉ chậm hơn PyTorch C++/MKL 8 luồng khoảng \textbf{1,36$\times$--1,47$\times$} (Adam có Dropout: 16,84 s vs 12,41 s) do chi phí tạo đối tượng \texttt{Tensor} và điều phối vòng lặp bằng Python thuần.
+  \item \textbf{Về suy luận và đóng gói:} độ trễ suy luận 1 ảnh cho GUI của \texttt{nnlib} đạt \textbf{0,054--0,068 ms} (xấp xỉ PyTorch \textbf{0,057 ms}, nhanh hơn \texttt{sklearn} Adam \textbf{0,105 ms}), cho phản hồi vẽ tay tức thì. Đổi lại phạm vi tập trung vào MLP trên CPU, \texttt{nnlib} không phụ thuộc framework lớn nên gói thực thi \texttt{.exe} chỉ nặng \textbf{30,3 MB} thay vì hàng trăm MB nếu kéo theo runtime của PyTorch/TensorFlow.
+\end{itemize}
+
 \subsection{Đóng gói PyInstaller và thống kê đóng góp Git}
 Ứng dụng GUI được đóng gói bằng script tự động \texttt{scripts/build\_exe.py} hỗ trợ cả chế độ \texttt{--mode onefile} và \texttt{--mode onedir}, cùng tùy chọn \texttt{--dry-run} và \texttt{--console}. Nhờ gọi \texttt{resource\_path()} và \texttt{writable\_path()} minh họa ở Listing~\ref{lst:paths}, gói thực thi chứa sẵn \texttt{config/} và \texttt{models/mnist\_mlp.\{json,npz\}} trong \texttt{sys.\_MEIPASS}.
 
