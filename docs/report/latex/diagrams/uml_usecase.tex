@@ -46,22 +46,22 @@
 
   % UC1 - UC4
   \node[ucA] (uc1) at (6.25, 3.72) {\textbf{UC1:} Dựng mô hình từ JSON\\[-1pt]{\tiny \texttt{ModelController.build\_model} [R5]}};
-  \node[ucA] (uc2) at (6.25, 2.66) {\textbf{UC2:} Lan truyền thuận lô\\[-1pt]{\tiny \texttt{ModelController.forward} [R1--R4]}};
-  \node[ucA] (uc3) at (6.25, 1.60) {\textbf{UC3:} Kiểm tra gradient số học\\[-1pt]{\tiny \texttt{ModelController.check\_gradients}}};
-  \node[ucA] (uc4) at (6.25, 0.72) {\textbf{UC4:} Lưu \& nạp mô hình\\[-1pt]{\tiny \texttt{.json + .npz} nguyên tử [R6]}};
+  \node[ucA] (uc2) at (6.25, 2.66) {\textbf{UC2:} Lan truyền thuận lô\\[-1pt]{\tiny \texttt{ModelController.forward} [R1, R3, R4]}};
+  \node[ucA] (uc3) at (6.25, 1.60) {\textbf{UC3:} Kiểm tra gradient số học\\[-1pt]{\tiny \texttt{ModelController.check\_gradients} [R1--R4]}};
+  \node[ucA] (uc4) at (6.25, 0.72) {\textbf{UC4:} Lưu \& nạp mô hình\\[-1pt]{\tiny \texttt{save\_model / load\_model} [R6]}};
 
   % UC5 - UC8
   \node[ucB] (uc5) at (6.25,-1.08) {\textbf{UC5:} Huấn luyện MLP (CLI)\\[-1pt]{\tiny \texttt{TrainController.train} [R7, R8, R9]}};
-  \node[ucB] (uc6) at (6.25,-2.12) {\textbf{UC6:} Đánh giá tập test (CLI)\\[-1pt]{\tiny \texttt{EvaluateController.evaluate}}};
+  \node[ucB] (uc6) at (6.25,-2.12) {\textbf{UC6:} Đánh giá tập test (CLI)\\[-1pt]{\tiny \texttt{EvaluateController.evaluate} [R1, R3, R4]}};
   \node[ucB] (uc7) at (6.25,-3.18) {\textbf{UC7:} Nhận diện vẽ tay (GUI MVP)\\[-1pt]{\tiny \texttt{recognize\_drawing} [R10, R11, R12]}};
-  \node[ucB] (uc8) at (6.25,-4.26) {\textbf{UC8:} Nhận diện tệp ảnh (CLI)\\[-1pt]{\tiny \texttt{recognize\_file} [R10, R11]}};
+  \node[ucB] (uc8) at (6.25,-4.26) {\textbf{UC8:} Nhận diện tệp ảnh (CLI)\\[-1pt]{\tiny \texttt{recognize\_file} [R10, R11, R12]}};
 
   % Shared / Extension sub-use-cases on right
   \node[ucSub] (subP) at (12.35,-2.35) {Tiền xử lý ảnh 28$\times$28\\[-1pt]{\tiny \texttt{DigitPreprocessor} [R10]}};
   \node[ucSub] (subC) at (12.35,-1.08) {Đọc \& kiểm tra cấu hình\\[-1pt]{\tiny \texttt{AppConfig.load/validate}}};
   \node[ucSub] (subM) at (12.35, 0.72) {Xác thực siêu dữ liệu\\[-1pt]{\tiny \texttt{NpzModelRepository} [R6]}};
   \node[ucExt] (extE) at (12.35,-3.65) {Cảnh báo canvas trống\\[-1pt]{\tiny \texttt{EmptyCanvasError} [R12]}};
-  \node[ucExt] (extU) at (12.35,-4.78) {Báo ``Không chắc chắn''\\[-1pt]{\tiny $p_{\max} < 0.60$ [R11]}};
+  \node[ucExt] (extU) at (12.35,-4.78) {Báo ``Không chắc chắn''\\[-1pt]{\tiny $p_{\max} < 0{,}60$ [R11]}};
 
   % Actor associations
   \draw[act] (dev-r) -- (uc1.west);
@@ -82,13 +82,14 @@
   \draw[inc] (uc1.east) to[bend left=12] node[rlbl,pos=0.48,fill=white,inner sep=1pt,text=codegreen!90!black]{\guillemotleft include\guillemotright} (subC.north west);
   \draw[inc] (uc3.east) to[bend right=35] node[rlbl,pos=0.52,right=2pt,fill=white,inner sep=1pt,text=codegreen!90!black]{\guillemotleft include\guillemotright} (uc2.east);
   \draw[inc] (uc6.east) to[bend right=36] node[rlbl,pos=0.50,right=2pt,fill=white,inner sep=1pt,text=codegreen!90!black]{\guillemotleft include\guillemotright} (uc4.south east);
-  \draw[inc] (uc7.east) -- node[rlbl,pos=0.50,above,sloped,fill=white,inner sep=1pt,text=codegreen!90!black]{\guillemotleft include\guillemotright} (subP.south west);
-  \draw[inc] (uc8.east) to[bend left=8] node[rlbl,pos=0.68,right=2pt,fill=white,inner sep=1pt,text=codegreen!90!black]{\guillemotleft include\guillemotright} (subP.south);
+  \draw[inc] (uc7.east) -- node[rlbl,pos=0.48,above,sloped,fill=white,inner sep=1pt,text=codegreen!90!black]{\guillemotleft include\guillemotright} (subP.south west);
+  \draw[inc] (uc8.east) .. controls (10.05,-3.80) and (10.25,-2.98) .. node[rlbl,pos=0.62,above,sloped,fill=white,inner sep=1pt,text=codegreen!90!black]{\guillemotleft include\guillemotright} (subP.south);
 
   % <<extend>> relationships (arrow points FROM extension TO base use case in UML 2.x)
-  \draw[ext] (extE.west) -- node[rlbl,pos=0.45,above,sloped,fill=white,inner sep=1pt,text=hustred!90!black]{\guillemotleft extend\guillemotright} (uc7.south east);
-  \draw[ext] (extU.west) -- node[rlbl,pos=0.45,below,sloped,fill=white,inner sep=1pt,text=hustred!90!black]{\guillemotleft extend\guillemotright} (uc8.east);
-  \draw[ext] (extU.north west) to[bend left=18] node[rlbl,pos=0.52,above,fill=white,inner sep=1pt,text=hustred!90!black]{\guillemotleft extend\guillemotright} (uc7.south);
+  \draw[ext] (extE.west) -- node[rlbl,pos=0.42,above,sloped,fill=white,inner sep=1pt,text=hustred!90!black]{\guillemotleft extend\guillemotright} (uc7.south east);
+  \draw[ext] (extE.south west) -- node[rlbl,pos=0.64,above,sloped,fill=white,inner sep=1pt,text=hustred!90!black]{\guillemotleft extend\guillemotright} (uc8.north east);
+  \draw[ext] (extU.west) -- node[rlbl,pos=0.46,below,sloped,fill=white,inner sep=1pt,text=hustred!90!black]{\guillemotleft extend\guillemotright} (uc8.south east);
+  \draw[ext] (extU.north west) .. controls (9.95,-4.35) and (9.55,-3.62) .. node[rlbl,pos=0.14,below,sloped,fill=white,inner sep=1pt,text=hustred!90!black]{\guillemotleft extend\guillemotright} (uc7.south east);
 
   % Legend BELOW system boundary
   \node[draw=gray!60, fill=white, rounded corners=2pt, font=\tiny\sffamily, align=center] at (8.5,-6.02)

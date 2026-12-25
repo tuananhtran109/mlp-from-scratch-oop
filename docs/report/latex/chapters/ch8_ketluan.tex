@@ -4,53 +4,17 @@
 \section{Kết luận và hướng phát triển}\label{sec:ketluan}
 
 \subsection{Kết quả đạt được}
-Sau 6 tuần phát triển theo quy trình hợp đồng giao tiếp \texttt{v0.1-contract} và duyệt chéo Pull Request, nhóm đã hoàn thành trọn vẹn hai sản phẩm chính:
-\begin{enumerate}[itemsep=2pt]
-  \item \textbf{Thư viện \texttt{nnlib} thuần Python và NumPy:} 42 lớp cốt lõi và mở rộng gồm \texttt{Tensor}, \texttt{Parameter}, \texttt{Dense}, 5 hàm kích hoạt kể cả \texttt{LeakyReLU}, \texttt{Dropout}, \texttt{Flatten}, \texttt{Sequential}, 3 bộ khởi tạo, 2 hàm mất mát, \texttt{GradientChecker}, \texttt{LayerFactory}, \texttt{ModelBuilder}, \texttt{NpzModelRepository}, \texttt{SGD}, \texttt{Adam}, \texttt{RMSprop}, \texttt{OptimizerFactory}, \texttt{Trainer} và 4 callback kể cả \texttt{CsvLoggerCallback}. Sai số đạo hàm số học trên \texttt{float64} đều $< 10^{-5}$.
-  \item \textbf{Ứng dụng \texttt{digitapp} gồm CLI và GUI Tkinter theo mẫu MVP:} đầy đủ 8 Use Case UC1--UC8, 12 quy tắc nghiệp vụ gắn nhãn \texttt{\# Rule R1--R12}; mô hình \texttt{models/mnist\_mlp} đạt \textbf{98,04\%} test accuracy trên MNIST và \textbf{87,00\%} trên bộ 100 ảnh vẽ tay hoàn toàn mới, tăng \textbf{+18,00\%} nhờ tiền xử lý căn tâm khối lượng theo R10.
-  \item \textbf{Chất lượng kỹ thuật và tài liệu hóa:} 66/66 lớp đồng bộ tự động với UML qua \texttt{test\_uml\_sync.py}, 4 sơ đồ tuần tự khớp log \texttt{DEBUG}/\texttt{INFO}, 4 Design Pattern chính cùng 4 bài mở rộng với 0 dòng sửa mã cũ, \textbf{300/300 kiểm thử tự động pass}, \texttt{ruff check .} sạch và \textbf{90 commit} trên \texttt{develop}.
-\end{enumerate}
+Sau 6 tuần triển khai theo quy trình hợp đồng giao tiếp \texttt{v0.1-contract} và duyệt chéo Pull Request, nhóm đã hoàn thiện cả hai phân hệ đề ra. Ở tầng lõi, thư viện \texttt{nnlib} gồm 42 lớp thuần Python và NumPy đáp ứng đầy đủ phép lan truyền thuận, lan truyền ngược, kiểm tra đạo hàm số học với sai số trên \texttt{float64} đều nhỏ hơn $10^{-5}$, lưu nạp nguyên tử và vòng lặp huấn luyện gắn callback. Kết quả đối chứng với PyTorch và scikit-learn cho thấy độ chính xác trên tập kiểm tra MNIST đạt cùng dải 97,73\%--97,96\%, còn tốc độ suy luận một ảnh giữ ở mức dưới 0,07 ms.
+
+Ở tầng ứng dụng, \texttt{digitapp} tích hợp đủ 8 Use Case UC1--UC8 cùng 12 quy tắc nghiệp vụ R1--R12 trên cả CLI lẫn giao diện đồ họa Tkinter theo mẫu MVP. Mô hình đóng gói \texttt{models/mnist\_mlp} đạt \textbf{98,04\%} trên tập kiểm tra MNIST và \textbf{87,00\%} trên 100 ảnh vẽ tay hoàn toàn mới, tăng \textbf{+18,00\%} nhờ bước căn tâm khối lượng theo R10. Toàn bộ 66 lớp trong \texttt{src/} đồng bộ tự động với sơ đồ UML qua \texttt{test\_uml\_sync.py}, 4 bài mở rộng chứng minh nguyên lý Open-Closed với 0 dòng sửa mã cũ, bộ kiểm thử tự động đạt \textbf{300/300 pass}, \texttt{ruff check .} không cảnh báo, lịch sử ghi nhận \textbf{90 commit} trên \texttt{develop} và ứng dụng đã đóng gói thành tệp \texttt{.exe} chạy độc lập.
 
 \subsection{Hạn chế}
+Bên cạnh các mục tiêu đã đạt, sản phẩm vẫn còn ba giới hạn rõ rệt:
 \begin{itemize}[itemsep=2pt]
-  \item Chỉ hỗ trợ mạng MLP truyền thẳng trên ảnh chữ số đơn $28\times 28$; chưa hỗ trợ phép tích chập CNN để bất biến dịch chuyển nội tại hay tách nhiều chữ số liền nhau.
-  \item Tính toán chạy hoàn toàn trên CPU bằng NumPy với tốc độ khoảng 1 giây mỗi epoch trên MNIST 54\,000 mẫu, phù hợp học thuật và mô hình nhỏ nhưng không thay thế được GPU cho dữ liệu ảnh lớn.
-  \item Chưa áp dụng tăng cường dữ liệu xoay nghiêng và dịch ngẫu nhiên khi huấn luyện, nên trên bộ ảnh vẽ tay tự do recall của chữ số \texttt{1} và \texttt{9} mới đạt 60\%, thường bị nhầm sang \texttt{4} và \texttt{8}.
+  \item Kiến trúc hiện chỉ hỗ trợ mạng MLP truyền thẳng cho ảnh chữ số đơn $28\times 28$; chưa có lớp tích chập CNN để khai thác tính bất biến dịch chuyển nội tại và chưa tách được chuỗi nhiều chữ số viết liền nhau.
+  \item Phép toán chạy hoàn toàn trên CPU bằng NumPy với tốc độ khoảng 1 giây mỗi epoch trên 54\,000 ảnh MNIST; mức này phù hợp cho học thuật và mạng nhỏ nhưng chưa thay thế được GPU khi mở rộng sang ảnh màu cỡ lớn.
+  \item Quá trình huấn luyện chưa áp dụng tăng cường dữ liệu xoay nghiêng và dịch ngẫu nhiên, dẫn đến trên bộ 100 ảnh vẽ tay tự do hai chữ số \texttt{1} và \texttt{9} mới đạt recall 60\% do dễ nhầm sang \texttt{4} và \texttt{8}.
 \end{itemize}
 
 \subsection{Hướng phát triển}
-\begin{itemize}[itemsep=2pt]
-  \item \textbf{Mở rộng kiến trúc mạng:} cài đặt thêm \texttt{Conv2D}, \texttt{MaxPool2D}, \texttt{BatchNorm} kế thừa \texttt{Layer} và đăng ký vào \texttt{LayerFactory}, tận dụng tối đa thiết kế mở rộng cùng lớp \texttt{Flatten} sẵn có.
-  \item \textbf{Tăng cường dữ liệu vẽ tay (Data Augmentation):} bổ sung xoay nhẹ $\pm 15^\circ$, co giãn và dịch ngẫu nhiên trong pipeline huấn luyện để cải thiện recall cho các chữ số hay nghiêng như \texttt{1} (60\%) và \texttt{9} (60\%).
-  \item \textbf{Trải nghiệm người dùng \& triển khai:} mở rộng nhận diện chuỗi nhiều chữ số liên tiếp, lưu lịch sử dự đoán, chọn/nạp mô hình trực tiếp trên giao diện GUI, đồng thời bổ sung GitHub Actions CI tự động chạy \texttt{pytest/ruff/black} và build \texttt{.exe}.
-\end{itemize}
-
-\subsection{Hướng dẫn cài đặt, chạy và demo 7 bước}
-{\raggedright Kho mã nguồn GitHub: \url{https://github.com/tuananhtran109/mlp-from-scratch-oop}.\par}
-
-\begin{lstlisting}[language=bash, caption={Các lệnh cài đặt, kiểm thử, huấn luyện, dự đoán và đóng gói}, label={lst:quickstart}]
-# 1. Cai dat moi truong va kiem tra chat luong
-git clone https://github.com/tuananhtran109/mlp-from-scratch-oop.git
-cd mlp-from-scratch-oop
-pip install -r requirements.txt
-pip install -e .
-ruff check .
-black --check .
-python -m pytest -q                           # Ky vong: 300 passed
-
-# 2. Tai du lieu MNIST & chay ung dung CLI (UC5, UC6, UC8)
-python scripts/download_mnist.py
-python -m digitapp.cli train --config config/config.json --epochs 15 --optimizer adam
-python -m digitapp.cli evaluate --model-path models/mnist_mlp
-python -m digitapp.cli predict tests/fixtures/drawn_digits/0_a_01.png
-
-# 3. Khoi dong giao dien do hoa GUI (UC7)
-python -m digitapp.gui
-
-# 4. Chay lai cac thuc nghiem E1-E6 va dong goi file .exe
-python scripts/run_experiments.py
-python scripts/run_experiment_e6.py
-python scripts/build_exe.py --mode onefile    # Tao dist/digitapp_gui.exe
-\end{lstlisting}
-
-\textbf{Kịch bản trình diễn (Demo) 7 bước khi bảo vệ:} (1) Khởi động GUI bằng \texttt{.exe} hoặc \texttt{python -m digitapp.gui}; (2) Nhấn \textit{Dự đoán} trên canvas trống minh họa Rule R12; (3) Vẽ chữ số \texttt{0}, \texttt{7} rõ nét minh họa R10 + R11 + 10 thanh xác suất; (4) Vẽ nét mơ hồ minh họa trạng thái ``Không chắc chắn''; (5) Mở ảnh từ tệp PNG; (6) Chạy \texttt{cli predict} \& \texttt{cli evaluate}; (7) Chạy \texttt{pytest -q} cho kết quả 300/300 passed và mở \texttt{test\_uml\_sync.py}.
+Từ những giới hạn trên, nhóm dự kiến ba hướng mở rộng tiếp theo. Về kiến trúc mạng, có thể bổ sung các tầng \texttt{Conv2D}, \texttt{MaxPool2D} và \texttt{BatchNorm} kế thừa \texttt{Layer} rồi đăng ký qua \texttt{LayerFactory}, tận dụng trực tiếp lớp \texttt{Flatten} đã có sẵn. Với bài toán nét viết nghiêng của chữ số \texttt{1} và \texttt{9}, bước tăng cường dữ liệu xoay nhẹ $\pm 15^\circ$, co giãn và dịch ngẫu nhiên khi huấn luyện sẽ cải thiện rõ độ ổn định ngoài MNIST. Ở tầng ứng dụng và vận hành, giao diện GUI có thể mở rộng sang nhận diện chuỗi nhiều chữ số, lưu lịch sử dự đoán, chọn nạp nhiều tệp mô hình ngay trên màn hình, kết hợp GitHub Actions CI chạy tự động \texttt{pytest}, \texttt{ruff}, \texttt{black} và dựng tệp \texttt{.exe}.

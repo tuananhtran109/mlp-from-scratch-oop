@@ -4,7 +4,7 @@
 \section{Các nguyên lý LTHĐT và kỹ thuật cài đặt}\label{sec:oop}
 
 \subsection{Đóng gói và trừu tượng hóa}
-Toàn bộ trạng thái nội bộ trong 66 lớp đều dùng quy ước tiền tố gạch dưới như \texttt{\_data}, \texttt{\_weights}, \texttt{\_mask}, \texttt{\_m}, \texttt{\_v}, \texttt{\_sq\_avg}, \texttt{\_records} và chỉ phơi ra qua \texttt{@property} có kiểm tra bất biến ở cả hàm khởi tạo lẫn setter. Nhờ vậy, không có mã gọi bên ngoài nào có thể vô tình đổi shape ma trận hay gán \texttt{rate = 1.5} cho \texttt{Dropout}.
+Trong cả 66 lớp của dự án, nhóm đặt mọi thuộc tính trạng thái ở mức private với tiền tố gạch dưới như \texttt{\_data}, \texttt{\_weights}, \texttt{\_mask}, \texttt{\_m}, \texttt{\_v}, \texttt{\_sq\_avg}, \texttt{\_records} và chỉ mở truy cập qua \texttt{@property}. Các điều kiện bất biến chạy kiểm tra ngay trong \texttt{\_\_init\_\_} và setter nhằm chặn sớm những lỗi dễ lọt qua khi thử nghiệm thực tế, chẳng hạn gán mảng sai kích thước, truyền \texttt{dtype=np.int32} cho \texttt{Parameter}/\texttt{Dense}, hay đặt \texttt{rate = 1.5} cho \texttt{Dropout}. Listing~\ref{lst:oop-encap} minh họa cách \texttt{Tensor} khóa \texttt{shape} khi cập nhật \texttt{data}.
 
 \begin{lstlisting}[language=Python, caption={Kiểm soát đóng gói và bất biến \texttt{shape} trong \texttt{src/nnlib/tensor.py}}, label={lst:oop-encap}]
     @property
@@ -24,51 +24,49 @@ Toàn bộ trạng thái nội bộ trong 66 lớp đều dùng quy ước tiề
         self._data = arr
 \end{lstlisting}
 
-Tương tự, các phương thức trả bộ sưu tập nội bộ như \texttt{Adam.m}, \texttt{Adam.v}, \texttt{RMSprop.sq\_avg}, \texttt{Trainer.callbacks} và \texttt{CsvLoggerCallback.fieldnames} đều trả về \textbf{bản sao phòng vệ} nhằm ngăn chặn việc caller làm sai lệch trạng thái bên trong đối tượng.
+Bên cạnh kiểm tra đầu vào, các thuộc tính trả về từ điển hoặc danh sách nội bộ như \texttt{Adam.m}, \texttt{Adam.v}, \texttt{RMSprop.sq\_avg}, \texttt{Trainer.callbacks} và \texttt{CsvLoggerCallback.fieldnames} đều trả về \textbf{bản sao phòng vệ} để tránh trường hợp bên gọi vô tình chỉnh sửa trực tiếp trạng thái huấn luyện.
 
 \subsection{Kế thừa, đa hình và nguyên lý thay thế Liskov}
-Cây kế thừa \texttt{Layer} $\leftarrow$ \texttt{\{Dense, Activation, Dropout, Flatten, Sequential\}} và \texttt{Activation} $\leftarrow$ \texttt{\{ReLU, Sigmoid, Tanh, Softmax, LeakyReLU\}} tuân thủ chặt nguyên lý Liskov: bất kỳ hàm nào nhận \texttt{Layer} như \texttt{Trainer}, \texttt{GradientChecker}, \texttt{Predictor} hay \texttt{NpzModelRepository} đều chạy đúng trên mọi lớp con mà không cần kiểm tra kiểu \texttt{isinstance} rẽ nhánh.
+Hai nhánh kế thừa trọng tâm là \texttt{Layer} $\leftarrow$ \texttt{\{Dense, Activation, Dropout, Flatten, Sequential\}} và \texttt{Activation} $\leftarrow$ \texttt{\{ReLU, Sigmoid, Tanh, Softmax, LeakyReLU\}}. Các lớp con đều tuân thủ cùng hợp đồng phương thức nên \texttt{Trainer}, \texttt{GradientChecker}, \texttt{Predictor} hay \texttt{NpzModelRepository} có thể gọi \texttt{forward(x)}, \texttt{backward(g)}, \texttt{eval()}, \texttt{train()} và \texttt{state\_dict()} trực tiếp trên kiểu cha \texttt{Layer} mà không phải rẽ nhánh bằng \texttt{isinstance}.
 
-Tính đa hình được xác minh trực tiếp qua các ca kiểm thử tham số hóa bằng \texttt{pytest.mark.parametrize} trên \texttt{ReLU, Sigmoid, Tanh, Softmax, LeakyReLU, Dense, Dropout, Flatten, Sequential}: cùng một hợp đồng \texttt{forward(x)}, \texttt{backward(g)}, \texttt{eval()}, \texttt{train()}, \texttt{state\_dict()} và \texttt{load\_state\_dict()}.
+Nhóm kiểm chứng trực tiếp tính thay thế Liskov bằng bộ kiểm thử tham số hóa \texttt{pytest.mark.parametrize}, chạy cùng tập khẳng định hành vi trên toàn bộ các lớp con \texttt{ReLU}, \texttt{Sigmoid}, \texttt{Tanh}, \texttt{Softmax}, \texttt{LeakyReLU}, \texttt{Dense}, \texttt{Dropout}, \texttt{Flatten} và \texttt{Sequential}.
 
 \subsection{SRP, ISP và thống nhất Coding Convention}
-\begin{itemize}[itemsep=2pt]
-  \item \textbf{Single Responsibility Principle:} tách bạch rõ trách nhiệm từng lớp gồm \texttt{MnistDataset} đọc tệp IDX; \texttt{DigitPreprocessor} tiền xử lý ảnh R10/R12; \texttt{DataLoader} sinh mini-batch; \texttt{Trainer} điều phối vòng lặp huấn luyện; \texttt{NpzModelRepository} lưu và nạp tệp; \texttt{ConfusionMatrix} đo lường; \texttt{Predictor} suy luận R11; \texttt{RecognitionPresenter} điều phối UI; và \texttt{DrawingCanvasView} vẽ Tkinter.
-  \item \textbf{Interface Segregation Principle:} mọi interface hợp đồng đều tối giản với không quá 6 phương thức trừu tượng, không ép lớp cài đặt phải hiện thực những hàm vô nghĩa.
-  \item \textbf{Quy chuẩn mã nguồn thống nhất:} docstring tiếng Việt đầy đủ gồm mục \textit{Vai trò:} và \textit{Thuộc tính:}, type annotation Python 3.10+, kiểm tra tự động bằng \texttt{ruff check .} và \texttt{black --check .} với cấu hình dùng chung trong \texttt{pyproject.toml}.
-\end{itemize}
+Về nguyên lý đơn trách nhiệm SRP, mỗi lớp trong \texttt{digitapp} và \texttt{nnlib} chỉ đảm nhiệm một nhiệm vụ hẹp: \texttt{MnistDataset} đọc định dạng IDX và chia tập; \texttt{DigitPreprocessor} xử lý ảnh theo R10/R12; \texttt{DataLoader} sinh mini-batch; \texttt{Trainer} chạy vòng lặp huấn luyện; \texttt{NpzModelRepository} lưu và nạp mô hình; \texttt{ConfusionMatrix} tổng hợp độ đo; \texttt{Predictor} suy luận và áp ngưỡng R11; \texttt{RecognitionPresenter} điều phối sự kiện UI; còn \texttt{DrawingCanvasView} chỉ quản lý widget Tkinter.
 
-\subsection{Ghép nối qua 5 interface hợp đồng}
-Để hai thành viên code song song mà không bị chặn nhau, nhóm đóng băng hợp đồng \texttt{v0.1-contract} gồm các interface cốt lõi trình bày trong Bảng~\ref{tab:contracts}. Phân hệ B kiểm thử toàn bộ \texttt{Trainer}, \texttt{EarlyStopping} và \texttt{Predictor} bằng lớp giả \texttt{FakeLayer} mà không cần phụ thuộc vào cài đặt nội bộ của phân hệ A.
+Về nguyên lý phân tách giao diện ISP, các interface hợp đồng trong Bảng~\ref{tab:contracts} đều giữ gọn với tối đa 6 phương thức trừu tượng, không ép lớp cài đặt phải hiện thực những hàm không liên quan. Toàn bộ mã nguồn do hai thành viên viết cùng tuân thủ chuẩn type hint Python 3.10+, docstring tiếng Việt ghi rõ thuộc tính và vai trò mẫu thiết kế, đồng thời kiểm soát tự động bằng \texttt{ruff check .} và \texttt{black -{}-check .} theo cấu hình dùng chung trong \texttt{pyproject.toml}.
+
+\subsection{Ghép nối qua các interface hợp đồng}\label{sec:contracts}
+Để hai phân hệ phát triển song song mà không làm vỡ mã của nhau, nhóm đóng băng bộ interface hợp đồng tại tag \texttt{v0.1-contract} như Bảng~\ref{tab:contracts}. Trong giai đoạn đầu, phân hệ B kiểm thử toàn bộ \texttt{Trainer}, \texttt{EarlyStopping} và \texttt{Predictor} thông qua lớp giả \texttt{FakeLayer} thay cho các tầng thật của phân hệ A.
 
 \begin{table}[H]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{3pt}
 \caption{Các interface hợp đồng lõi đảm bảo ghép nối sạch giữa phân hệ A và B}\label{tab:contracts}
-\begin{tabular}{|L{3.1cm}|L{3.9cm}|C{1.2cm}|L{6.4cm}|}
+\begin{tabular}{|L{2.85cm}|L{3.55cm}|C{2.15cm}|L{6.15cm}|}
 \hline
-\textbf{Interface} & \textbf{Package} & \textbf{Số hàm} & \textbf{Phương thức chính \& Vai trò ghép nối} \\ \hline
-\texttt{Layer} ABC & \texttt{nnlib.layers.\allowbreak base} & 6 & \texttt{forward, backward, parameters, train, eval, state\_dict, load\_state\_dict} \\ \hline
-\texttt{ILossFunction} & \texttt{nnlib.losses.\allowbreak base} & 2 & \texttt{forward(y\_pred, y\_true)}, \texttt{backward()} \\ \hline
-\texttt{IOptimizer} & \texttt{nnlib.optim.\allowbreak base} & 2 & \texttt{step(params)}, \texttt{zero\_grad(params)} --- B gọi trên \texttt{Parameter} của A \\ \hline
-\texttt{IModelRepository} & \texttt{nnlib.models.\allowbreak repository} & 2 & \texttt{save(model, path)}, \texttt{load(path)} --- DIP giữa controller và I/O \\ \hline
-\texttt{IDataset / ITransform} & \texttt{digitapp.\allowbreak data} & 2 / 1 & \texttt{\_\_len\_\_, \_\_getitem\_\_} và \texttt{\_\_call\_\_(x)} --- tách dữ liệu và tiền xử lý \\ \hline
-\texttt{IRecognitionView} & \texttt{digitapp.gui.\allowbreak presenter} & 6 & \texttt{get\_canvas\_image, clear\_canvas, show\_result, show\_warning, show\_error, set\_status} \\ \hline
+\textbf{Interface} & \textbf{Package} & \textbf{Công khai (Trừu tượng)} & \textbf{Phương thức chính \& Vai trò ghép nối} \\ \hline
+\texttt{Layer} ABC & \texttt{nnlib.layers.\allowbreak base} & 7 (2) & \texttt{forward, backward} (trừu tượng); \texttt{parameters, train, eval, state\_dict, load\_state\_dict} \\ \hline
+\texttt{ILossFunction} & \texttt{nnlib.losses.\allowbreak base} & 2 (2) & \texttt{forward(y\_pred, y\_true)}, \texttt{backward()} \\ \hline
+\texttt{IOptimizer} & \texttt{nnlib.optim.\allowbreak base} & 2 (1) & \texttt{step(params)} (trừu tượng), \texttt{zero\_grad(params)} \\ \hline
+\texttt{IModelRepository} & \texttt{nnlib.models.\allowbreak repository} & 2 (2) & \texttt{save(model, path)}, \texttt{load(path)} cho DIP giữa controller và I/O \\ \hline
+\texttt{IDataset / ITransform} & \texttt{digitapp.\allowbreak data} & 2 (2) / 1 (1) & \texttt{\_\_len\_\_, \_\_getitem\_\_} và \texttt{\_\_call\_\_(x)} tách dữ liệu với tiền xử lý \\ \hline
+\texttt{IRecognitionView} & \texttt{digitapp.gui.\allowbreak presenter} & 6 (6) & \texttt{get\_canvas\_image, clear\_canvas, show\_result, show\_warning, show\_error, set\_status} \\ \hline
 \end{tabular}
 \end{table}
 
 \subsection{Công thức toán học cốt lõi đã cài đặt}
-Toàn bộ phép tính lan truyền thuận và ngược đều được cài đặt vector hóa hoàn toàn bằng NumPy, không dùng vòng lặp Python trên từng mẫu trong mini-batch:
+Nhóm vector hóa mọi phép tính lan truyền thuận và ngược trên mảng NumPy theo lô \texttt{(N, D)}, bỏ hoàn toàn vòng lặp Python duyệt từng mẫu. Bảng~\ref{tab:math} tóm tắt toàn bộ công thức đang chạy trong mã nguồn, gồm khởi tạo Glorot/Xavier~\cite{ref:glorot} và He~\cite{ref:he}, chính quy hóa Inverted Dropout~\cite{ref:dropout} và thuật toán tối ưu Adam~\cite{ref:adam}.
 
 \begin{table}[H]
 \centering
 \small
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3.5pt}
 \caption{Tổng hợp công thức forward và backward của tất cả các tầng, hàm mất mát và khởi tạo}\label{tab:math}
-\begin{tabular}{|L{2.9cm}|L{5.7cm}|L{6.1cm}|}
+\begin{tabular}{|L{2.7cm}|L{5.9cm}|L{6.1cm}|}
 \hline
-\textbf{Thành phần} & \textbf{Lan truyền thuận} & \textbf{Lan truyền ngược / Khởi tạo} \\ \hline
+\textbf{Thành phần} & \textbf{Lan truyền thuận / Cập nhật trung gian} & \textbf{Lan truyền ngược / Khởi tạo} \\ \hline
 \texttt{Dense} & $Y = XW + b$ & $\frac{\partial L}{\partial W} = X^T G,\;\frac{\partial L}{\partial b} = \sum_i G_i,\;\frac{\partial L}{\partial X} = G W^T$ \\ \hline
 \texttt{ReLU} & $y = \max(0, x)$ & $g_x = g \odot \mathbb{I}(x > 0)$ \\ \hline
 \texttt{Sigmoid} & $y = \sigma(x) = \frac{1}{1+e^{-x}}$ & $g_x = g \odot y(1 - y)$ \\ \hline
@@ -80,32 +78,53 @@ Toàn bộ phép tính lan truyền thuận và ngược đều được cài đ
 \texttt{MSELoss} & $L = \frac{1}{N}\sum \|y - \hat{y}\|^2$ & $\frac{\partial L}{\partial \hat{y}} = \frac{2(\hat{y} - y)}{N}$ \\ \hline
 \texttt{CrossEntropy} R4 & $L = -\frac{1}{N}\sum y \log \text{clip}(p,\epsilon,1-\epsilon)$ & $\frac{\partial L}{\partial p} = -\frac{y}{N \cdot p_{\text{clip}}}$ \\ \hline
 \texttt{SGD + Momentum} & $v \leftarrow \mu v - \eta g;\quad \theta \leftarrow \theta + v$ & Bảo toàn hình dạng \texttt{\_velocities[idx]} \\ \hline
-\texttt{Adam} & $m_t, v_t,\;\hat{m}_t = \frac{m_t}{1-\beta_1^t},\;\hat{v}_t = \frac{v_t}{1-\beta_2^t}$ & $\theta \leftarrow \theta - \eta \frac{\hat{m}_t}{\sqrt{\hat{v}_t}+\epsilon}$ \\ \hline
+\texttt{Adam} & $m_t = \beta_1 m_{t-1} + (1-\beta_1)g_t$,\newline $v_t = \beta_2 v_{t-1} + (1-\beta_2)g_t^2$;\newline $\hat{m}_t = \frac{m_t}{1-\beta_1^t},\;\hat{v}_t = \frac{v_t}{1-\beta_2^t}$ & $\theta \leftarrow \theta - \eta \frac{\hat{m}_t}{\sqrt{\hat{v}_t}+\epsilon}$ \\ \hline
 \texttt{RMSprop}* & $s \leftarrow \rho s + (1-\rho) g^2$ & $\theta \leftarrow \theta - \eta \frac{g}{\sqrt{s}+\epsilon}$ \\ \hline
-\texttt{He / Xavier / Zeros} & He: $\mathcal{N}(0, \sqrt{2/n_{\text{in}}})$ & Xavier: $\mathcal{N}\!\left(0, \sqrt{\frac{2}{n_{\text{in}}+n_{\text{out}}}}\right)$;\newline Zeros: $0$ \\ \hline
+\texttt{He / Xavier / Zeros} & He: $\mathcal{N}(0, \sigma^2)$ với $\sigma = \sqrt{2/n_{\text{in}}}$ & Xavier: $\mathcal{N}(0, \sigma^2)$ với $\sigma = \sqrt{\frac{2}{n_{\text{in}}+n_{\text{out}}}}$;\newline Zeros: $0$ \\ \hline
 \end{tabular}
 \end{table}
 
-Đạo hàm giải tích của mọi thành phần được kiểm chứng bằng sai phân trung tâm trên \texttt{float64} trong \texttt{GradientChecker} với $\epsilon = 10^{-5}$:
+Trong \texttt{CrossEntropyLoss.backward()}, nhóm sử dụng gradient đại diện $-\frac{y}{N \cdot p_{\text{clip}}}$ thay vì triệt tiêu đạo hàm bằng 0 ở vùng kẹp biên $[\epsilon, 1-\epsilon]$ nhằm tránh tắc nghẽn cập nhật khi xác suất tiến sát 0 hoặc 1; khi kiểm chứng bằng \texttt{GradientChecker}, đầu vào $p$ được chọn nằm trong khoảng mở $(\epsilon, 1-\epsilon)$. Đạo hàm giải tích của mọi lớp và hàm mất mát đều được kiểm tra bằng sai phân trung tâm trên \texttt{float64} với $\epsilon = 10^{-5}$:
 \[
   g_{\text{num}}(\theta_i) = \frac{J(\theta_i + \epsilon) - J(\theta_i - \epsilon)}{2\epsilon}, \qquad
   \text{err}_{\text{rel}} = \frac{|g_{\text{ana}} - g_{\text{num}}|}{\max(|g_{\text{ana}}| + |g_{\text{num}}|,\; 10^{-12})} < 10^{-5}.
 \]
 
-\subsection{Bốn thuật toán trọng tâm dạng giả mã từng bước}
-\begin{enumerate}[itemsep=3pt]
-  \item \textbf{Lan truyền thuận/ngược trong \texttt{Sequential}:} B1 kiểm tra danh sách \texttt{\_layers} không rỗng; B2 duyệt thuận $l_1 \to \dots \to l_k$ cập nhật \texttt{out = l.forward(out)} và đặt cờ \texttt{\_has\_forwarded = True}; B3 khi gọi \texttt{backward(grad\_out)}, kiểm tra cờ theo R2, rồi duyệt ngược $l_k \to \dots \to l_1$ gọi \texttt{grad = l.backward(grad)}.
-  \item \textbf{Cập nhật tham số \texttt{Adam.step(params)} theo R7:} B1 nếu \texttt{params} rỗng thì thoát; B2 quét trước xác minh mọi \texttt{\_m[idx]}, \texttt{\_v[idx]} khớp \texttt{shape} và \texttt{dtype} để tránh cập nhật dở dang; B3 tăng $t \leftarrow t + 1$; B4 với từng tham số, cập nhật $m, v$, hiệu chỉnh độ lệch $\hat{m}, \hat{v}$ và cập nhật tại chỗ \texttt{param.data}.
-  \item \textbf{Tiền xử lý ảnh \texttt{DigitPreprocessor.process\_to\_2d} theo R10/R12:} B1 chuyển ảnh sang mảng xám \texttt{float32}; nếu \texttt{auto\_invert=True} và trung bình viền $> 127$ thì đảo màu $255 - x$; B2 nếu tổng cường độ $\le$ ngưỡng thì ném \texttt{EmptyCanvasError} theo R12; B3 cắt sát khung bao các điểm ảnh khác 0; B4 co giãn giữ tỷ lệ sao cho cạnh dài $= 20$ px bằng nội suy LANCZOS; B5 đặt vào nền đen $28\times 28$ và dịch theo tâm khối lượng $(c_y, c_x) \to (14, 14)$ có kẹp biên tránh cắt nét; B6 chuẩn hóa về $[0, 1]$.
-  \item \textbf{Nạp mô hình nguyên tử \texttt{NpzModelRepository.load} theo R6:} B1 giải đường dẫn cặp \texttt{.json} và \texttt{.npz}; B2 đọc JSON, xác nhận \texttt{format\_version == 1}; B3 dựng lại cây lớp \texttt{Sequential} qua \texttt{LayerFactory.from\_config} và \texttt{ModelBuilder}; B4 mở \texttt{.npz} với \texttt{allow\_pickle=False}, so khớp tập khóa, \texttt{shape}, \texttt{dtype}; B5 chụp bản sao trọng số cũ, nạp từng lớp con theo tiền tố \texttt{"\{idx\}."} --- nếu có lỗi thì rollback về trạng thái cũ rồi ném ngoại lệ.
-\end{enumerate}
-
-\subsection{Xử lý ngoại lệ, tách cấu hình và đường dẫn đóng gói}
-\begin{itemize}[itemsep=2pt]
-  \item \textbf{Cây ngoại lệ phân cấp:} mọi lỗi nghiệp vụ đều kế thừa từ \texttt{NNError} thuộc phân hệ A gồm \texttt{ShapeMismatchError}, \texttt{InvalidConfigError}, \texttt{StateError}, \texttt{ModelFileError} và từ \texttt{AppError} thuộc phân hệ B gồm \texttt{DataFormatError}, \texttt{EmptyCanvasError}. Giao diện người dùng không bao giờ hiện traceback thô.
-  \item \textbf{Tách cấu hình khỏi mã nguồn:} siêu tham số dữ liệu, kiến trúc lớp, thuật toán tối ưu, \texttt{early\_stopping}, ngưỡng tin cậy \texttt{0.6}, kích thước canvas \texttt{280} và độ dày bút \texttt{20} đều đặt trong \texttt{config/config.json}, chi tiết ở Phụ lục A.
-  \item \textbf{Quản lý đường dẫn an toàn cho PyInstaller:} mô-đun \texttt{src/digitapp/common/paths.py} phân biệt rõ \texttt{resource\_path()} đọc từ \texttt{sys.\_MEIPASS} chỉ đọc khi đóng gói \texttt{onefile} và \texttt{writable\_path()} ghi tệp, log cạnh tệp \texttt{.exe}.
+\subsection{Bốn thuật toán trọng tâm trong mã nguồn}
+\textbf{1. Lan truyền thuận và ngược trong \texttt{Sequential}:}
+\begin{itemize}[itemsep=1pt, topsep=2pt]
+  \item Kiểm tra danh sách \texttt{\_layers} không rỗng; nếu rỗng thì ném \texttt{StateError}.
+  \item Duyệt xuôi từ $l_1$ đến $l_k$, cập nhật \texttt{out = l.forward(out)} và đặt cờ \texttt{\_has\_forwarded = True}.
+  \item Khi gọi \texttt{backward(grad\_out)}, xác minh cờ theo R2 rồi duyệt ngược từ $l_k$ về $l_1$ với \texttt{grad = l.backward(grad)}.
 \end{itemize}
+
+\textbf{2. Cập nhật tham số trong \texttt{Adam.step(params)} theo R7:}
+\begin{itemize}[itemsep=1pt, topsep=2pt]
+  \item Nếu danh sách \texttt{params} rỗng thì kết thúc ngay.
+  \item Quét trước toàn bộ danh sách để xác minh \texttt{\_m[idx]}, \texttt{\_v[idx]} khớp \texttt{shape} và \texttt{dtype}, tránh trường hợp cập nhật dở dang rồi mới báo lỗi.
+  \item Tăng bộ đếm $t \leftarrow t + 1$; với từng tham số, cập nhật $m_t, v_t$, tính $\hat{m}_t, \hat{v}_t$ và cập nhật tại chỗ \texttt{param.data}.
+\end{itemize}
+
+\textbf{3. Tiền xử lý ảnh trong \texttt{DigitPreprocessor.process\_to\_2d} theo R10 và R12:}
+\begin{itemize}[itemsep=1pt, topsep=2pt]
+  \item Chuyển ảnh sang mảng xám \texttt{float32}; khi bật \texttt{auto\_invert=True} và trung bình viền $> 127$ thì đảo màu $255 - x$.
+  \item Nếu tổng cường độ điểm ảnh $\le$ \texttt{empty\_threshold} thì ném \texttt{EmptyCanvasError} theo R12.
+  \item Cắt sát khung bao các điểm ảnh khác 0, co giữ tỷ lệ sao cho cạnh dài bằng 20 px bằng nội suy LANCZOS.
+  \item Đặt vào khung đen $28\times 28$, dịch chuyển theo tâm khối lượng $(c_y, c_x) \to (14, 14)$ có kẹp biên để không cắt mất nét vẽ, rồi chuẩn hóa về $[0, 1]$.
+\end{itemize}
+
+\textbf{4. Nạp mô hình nguyên tử trong \texttt{NpzModelRepository.load} theo R6:}
+\begin{itemize}[itemsep=1pt, topsep=2pt]
+  \item Giải đường dẫn cặp tệp \texttt{.json} và \texttt{.npz}, đọc JSON và kiểm tra \texttt{format\_version == 1}.
+  \item Dựng lại cây lớp \texttt{Sequential} qua \texttt{LayerFactory.from\_config} và \texttt{ModelBuilder}.
+  \item Mở \texttt{.npz} với \texttt{allow\_pickle=False}, so khớp tập khóa, \texttt{shape} và \texttt{dtype}.
+  \item Chụp bản sao trọng số cũ trước khi nạp theo tiền tố \texttt{\{idx\}.}; nếu bất kỳ lớp nào phát sinh lỗi thì khôi phục nguyên trạng trước khi ném ngoại lệ.
+\end{itemize}
+
+\subsection{Xử lý ngoại lệ, tách cấu hình và đường dẫn đóng gói}\label{sec:oop-infra}
+Nhóm tổ chức ngoại lệ thành cây hai tầng thống nhất: tầng lõi A định nghĩa gốc \texttt{NNError} với bốn lớp con \texttt{ShapeMismatchError}, \texttt{InvalidConfigError}, \texttt{StateError}, \texttt{ModelFileError}; tầng ứng dụng B kế thừa \texttt{NNError} thành \texttt{AppError} với hai lớp con \texttt{DataFormatError} và \texttt{EmptyCanvasError}. Các tầng lõi chỉ ném ngoại lệ kèm thông điệp rõ ràng, còn Controller và CLI/GUI chịu trách nhiệm bắt lỗi để báo cho người dùng thay vì để lộ traceback thô.
+
+Mọi tham số có thể thay đổi như thư mục dữ liệu, kiến trúc mạng, tốc độ học, \texttt{early\_stopping}, ngưỡng tin cậy \texttt{0.6}, kích thước canvas \texttt{280} và độ dày nét vẽ \texttt{20} đều tách ra tệp \texttt{config/config.json} ở Phụ lục A. Khi đóng gói bằng PyInstaller ở chế độ \texttt{onefile}, thư mục giải nén \texttt{sys.\_MEIPASS} chỉ cho phép đọc nên nếu ghi log vào đường dẫn tương đối thông thường ứng dụng sẽ lỗi quyền ghi hoặc mất log sau khi đóng cửa sổ. Vì vậy, mô-đun \texttt{src/digitapp/common/paths.py} tách riêng \texttt{resource\_path()} và \texttt{writable\_path()} như Listing~\ref{lst:paths} để đọc cấu hình/mô hình từ \texttt{sys.\_MEIPASS} còn ghi nhật ký ngay cạnh tệp \texttt{.exe}.
 
 \begin{lstlisting}[language=Python, caption={Hàm \texttt{resource\_path} và \texttt{writable\_path} trong \texttt{src/digitapp/common/paths.py}}, label={lst:paths}]
 def resource_path(relative_path: str | Path) -> Path:
