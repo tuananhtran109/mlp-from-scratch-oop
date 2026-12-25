@@ -3,44 +3,44 @@
 %% ============================================================================
 \section{Design Pattern và bài tập mở rộng}\label{sec:patterns}
 
-Nhóm áp dụng \textbf{4 Design Pattern chính} theo chuẩn Gang of Four --- mỗi thành viên phụ trách trực tiếp 2 mẫu cốt lõi --- cùng 4 mẫu bổ trợ tự nhiên trong kiến trúc ứng dụng gồm \textbf{Builder}, \textbf{Repository}, \textbf{Template Method} và \textbf{MVP}. Mọi lớp đóng vai trò trong mẫu đều ghi rõ dòng \texttt{Vai trò:} ngay trong docstring tiếng Việt của mã nguồn.
+\subsection{Tổng quan 4 mẫu thiết kế trọng tâm và 4 mẫu bổ trợ}
+Kiến trúc của \texttt{nnlib} và \texttt{digitapp} xoay quanh \textbf{4 mẫu thiết kế trọng tâm} theo phân loại Gang of Four~\cite{ref:gof} gồm \textbf{Composite}, \textbf{Factory}, \textbf{Strategy} và \textbf{Observer}, kết hợp với 4 mẫu bổ trợ \textbf{Builder}, \textbf{Template Method}, \textbf{Repository} và \textbf{MVP} như tổng hợp ở Bảng~\ref{tab:patterns}. Nhóm đặt bốn mẫu trọng tâm tại đúng những điểm thường thay đổi kiến trúc mạng, thuật toán tối ưu và tác vụ theo dõi huấn luyện; bốn mẫu bổ trợ xử lý các bài toán cục bộ gồm dựng mạng từ JSON, chia sẻ bước kiểm tra đầu vào, cô lập định dạng lưu tệp và tách giao diện Tkinter khỏi logic suy luận.
 
-\subsection{Tổng quan 4 Design Pattern chính và 4 mẫu phụ trợ}
 \begin{table}[H]
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
-\caption{Ánh xạ vai trò GoF của các mẫu thiết kế vào lớp thực tế trong \texttt{src/}}\label{tab:patterns}
+\caption{Ánh xạ vai trò các mẫu thiết kế vào lớp thực tế trong \texttt{src/}}\label{tab:patterns}
 \begin{tabular}{|L{2.1cm}|C{0.7cm}|L{2.8cm}|L{5.5cm}|L{3.6cm}|}
 \hline
-\textbf{Design Pattern} & \textbf{Chủ} & \textbf{Vai trò GoF} & \textbf{Lớp cài đặt thực tế} & \textbf{Vấn đề giải quyết} \\ \hline
+\textbf{Design Pattern} & \textbf{Chủ} & \textbf{Vai trò} & \textbf{Lớp cài đặt thực tế} & \textbf{Vấn đề giải quyết} \\ \hline
 \textbf{Composite}\newline Cấu trúc & A &
 Component\newline Leaf\newline Composite &
 \texttt{Layer} ABC\newline \texttt{Dense, ReLU, Sigmoid, Tanh, Softmax, LeakyReLU, Dropout, Flatten}\newline \texttt{Sequential} &
-Coi 1 lớp lẻ hay cả mạng nhiều tầng lồng nhau giống hệt nhau qua \texttt{forward/\allowbreak backward/\allowbreak parameters}. \\ \hline
+Xử lý một lớp lẻ hay cả mạng nhiều tầng lồng nhau theo cùng hợp đồng \texttt{forward/\allowbreak backward/\allowbreak parameters}. \\ \hline
 \textbf{Factory}\newline Khởi tạo & A/B &
 Creator\newline Product\newline Registration &
 \texttt{LayerFactory}, \texttt{OptimizerFactory}\newline \texttt{Layer}, \texttt{IOptimizer}\newline Decorator \texttt{@register(name)} &
-Tạo đối tượng linh hoạt từ chuỗi JSON trong \texttt{config.json} mà không dùng chuỗi \texttt{if/elif} cứng. \\ \hline
+Tạo đối tượng từ chuỗi cấu hình trong \texttt{config.json} mà không dùng chuỗi \texttt{if/elif} cố định. \\ \hline
 \textbf{Strategy}\newline Hành vi & B &
 Context\newline Strategy\newline ConcreteStrategy &
 \texttt{Trainer} và \texttt{Dense}\newline \texttt{IOptimizer}, \texttt{ILossFunction}, \texttt{IInitializer}\newline \texttt{SGD, Adam, RMSprop}; \texttt{MSE, CE}; \texttt{He, Xavier, Zeros} &
-Thay đổi thuật toán tối ưu, hàm mất mát hay cách khởi tạo lúc chạy mà không sửa vòng lặp huấn luyện. \\ \hline
+Thay đổi thuật toán tối ưu, hàm mất mát hay chiến lược khởi tạo mà không sửa vòng huấn luyện. \\ \hline
 \textbf{Observer}\newline Hành vi & B &
 Subject\newline Observer\newline ConcreteObserver &
 \texttt{Trainer}\newline \texttt{ICallback}\newline \texttt{LoggingCallback, EarlyStopping, CheckpointCallback, CsvLoggerCallback} &
-Phát sự kiện vòng đời epoch gồm begin, epoch\_end và end cho nhiều module độc lập theo dõi. \\ \hline
-\textit{Builder} & A & Builder / Director & \texttt{ModelBuilder} & Ghép mạng dạng fluent, kiểm tra khớp chiều giữa các lớp theo R5. \\ \hline
+Phát sự kiện vòng đời huấn luyện gồm begin, epoch\_end và end cho nhiều bộ theo dõi độc lập. \\ \hline
+\textit{Builder} & A & Builder & \texttt{ModelBuilder} & Ghép mạng dạng fluent và kiểm tra khớp chiều giữa các lớp liên tiếp theo R5. \\ \hline
+\textit{Template Method} & A & Abstract Base / Hook & \texttt{Activation}: \texttt{\_prepare\_grad}; \texttt{ILossFunction}: \texttt{\_validate\_inputs} & Dùng chung bước kiểm tra cache và shape, lớp con chỉ cài công thức đạo hàm. \\ \hline
 \textit{Repository} & A & Interface / Concrete & \texttt{IModelRepository / NpzModelRepository} & Cô lập định dạng lưu \texttt{.json + .npz} nguyên tử theo R6 khỏi tầng nghiệp vụ. \\ \hline
-\textit{Template Method} & A & Abstract Base / Hook & \texttt{Activation}: \texttt{\_prepare\_grad}; \texttt{ILossFunction}: \texttt{\_validate\_inputs} & Dùng chung kiểm tra cache và shape, lớp con chỉ cài công thức toán học. \\ \hline
-\textit{MVP} & B & View / Presenter / Model & \texttt{IRecognitionView}, \texttt{DrawingCanvasView}, \texttt{RecognitionPresenter}, \texttt{RecognitionController} & Tách giao diện Tkinter khỏi logic xử lý; cho phép unit test GUI headless. \\ \hline
+\textit{MVP} & B & View / Presenter / Model & \texttt{IRecognitionView}, \texttt{DrawingCanvasView}, \texttt{RecognitionPresenter}, \texttt{RecognitionController} & Tách giao diện Tkinter khỏi logic xử lý; cho phép unit test GUI không cần màn hình. \\ \hline
 \end{tabular}
 \end{table}
 
 \subsection{Phân tích chi tiết cơ chế phối hợp của từng mẫu}
 
 \subsubsection{Mẫu Composite: \texttt{Layer}, \texttt{Dense} và \texttt{Sequential}}
-Trong \texttt{nnlib/layers/sequential.py}, lớp \texttt{Sequential} vừa kế thừa \texttt{Layer} vừa kết tập danh sách \texttt{\_layers: list[Layer]}. Do đó người gọi như \texttt{Trainer}, \texttt{Predictor} hay \texttt{ModelController} có thể đưa cả một mạng con, thậm chí một \texttt{Sequential} lồng bên trong \texttt{Sequential} khác, vào cùng hàm \texttt{forward/backward/eval/train/state\_dict}. Cơ chế \texttt{\_contains\_layer} chủ động chặn chu trình tự chứa để tránh đệ quy vô hạn.
+Trong \texttt{nnlib/layers/sequential.py}, lớp \texttt{Sequential} vừa kế thừa \texttt{Layer} vừa nắm giữ danh sách các lớp con \texttt{\_layers: list[Layer]}. Nhờ vậy, \texttt{Trainer}, \texttt{Predictor} hay \texttt{ModelController} có thể làm việc với một tầng đơn lẻ, một mạng tuần tự hoặc nhiều \texttt{Sequential} lồng nhau thông qua cùng tập phương thức \texttt{forward}, \texttt{backward}, \texttt{eval}, \texttt{train} và \texttt{state\_dict}. Khi thêm lớp con, hàm \texttt{\_contains\_layer} kiểm tra trước để chặn chu trình tự chứa gây đệ quy vô hạn. Trích đoạn cài đặt cơ chế duyệt tầng và nạp nguyên tử R6 nằm ở Listing~\ref{lst:pat-composite}.
 
 \begin{lstlisting}[language=Python, caption={Trích đoạn cơ chế Composite và nạp nguyên tử R6 trong \texttt{src/nnlib/layers/sequential.py}}, label={lst:pat-composite}]
     def forward(self, x: Tensor) -> Tensor:
@@ -71,7 +71,7 @@ Trong \texttt{nnlib/layers/sequential.py}, lớp \texttt{Sequential} vừa kế 
 \end{lstlisting}
 
 \subsubsection{Mẫu Factory kết hợp Registry: \texttt{LayerFactory} và \texttt{OptimizerFactory}}
-Thay vì viết chuỗi điều kiện \texttt{if layer\_type == "dense": ... elif ...} vi phạm nguyên lý Open-Closed, cả \texttt{LayerFactory} và \texttt{OptimizerFactory} dùng decorator \texttt{@register("ten")} ghi vào từ điển lớp \texttt{\_registry}. Khi bổ sung một lớp hoặc thuật toán tối ưu mới, chỉ cần tạo tệp mới gắn decorator --- không phải sửa bất kỳ dòng nào trong \texttt{factory.py}, \texttt{builder.py} hay \texttt{trainer.py}.
+Nếu tạo lớp mạng bằng chuỗi điều kiện \texttt{if layer\_type == "dense": ... elif ...}, mỗi lần thêm một hàm kích hoạt hay bộ tối ưu mới sẽ phải sửa lại tệp nhà máy, vi phạm nguyên lý Open-Closed. Thay vào đó, cả \texttt{LayerFactory} và \texttt{OptimizerFactory} dùng decorator \texttt{@register("ten")} như Listing~\ref{lst:pat-factory} để lưu ánh xạ vào từ điển \texttt{\_registry}. Khi bổ sung một lớp mới, lập trình viên chỉ cần viết tệp mới gắn decorator mà không chạm vào \texttt{factory.py}, \texttt{builder.py} hay \texttt{trainer.py}.
 
 \begin{lstlisting}[language=Python, caption={Cơ chế tự đăng ký decorator trong \texttt{src/nnlib/layers/factory.py}}, label={lst:pat-factory}]
     @classmethod
@@ -91,9 +91,9 @@ Thay vì viết chuỗi điều kiện \texttt{if layer\_type == "dense": ... el
 \end{lstlisting}
 
 \subsubsection{Mẫu Strategy: \texttt{IOptimizer}, \texttt{ILossFunction} và \texttt{IInitializer}}
-\texttt{Trainer} chỉ giữ tham chiếu tới hợp đồng \texttt{IOptimizer} và \texttt{ILossFunction}. Nhờ vậy ở thực nghiệm E2, nhóm thay đổi giữa \texttt{SGD}, \texttt{SGD+momentum}, \texttt{Adam} và sau đó bổ sung \texttt{RMSprop} mà vòng lặp \texttt{Trainer.fit} giữ nguyên 100\%.
+Lớp \texttt{Trainer} chỉ giữ tham chiếu tới hai hợp đồng trừu tượng \texttt{IOptimizer} và \texttt{ILossFunction}. Khi chạy loạt thực nghiệm E2 so sánh \texttt{SGD}, \texttt{SGD+momentum}, \texttt{Adam} và sau này thêm \texttt{RMSprop}, toàn bộ thân hàm \texttt{Trainer.fit} không phải thay đổi dòng nào. Listing~\ref{lst:pat-strategy} trích phần kiểm tra trạng thái và công thức cập nhật của \texttt{Adam}.
 
-\begin{lstlisting}[language=Python, caption={Cài đặt Strategy cập nhật tham số tại chỗ trong \texttt{src/nnlib/optim/adam.py} (Rule R7)}, label={lst:pat-strategy}]
+\begin{lstlisting}[language=Python, caption={Cài đặt Strategy cập nhật tham số tại chỗ trong \texttt{src/nnlib/optim/adam.py} theo Rule R7}, label={lst:pat-strategy}]
     def step(self, params: Sequence[Parameter]) -> None:
         # Rule R7: kiem tra shape/dtype trang thai m, v truoc khi cap nhat
         if len(params) == 0:
@@ -108,16 +108,16 @@ Thay vì viết chuỗi điều kiện \texttt{if layer\_type == "dense": ... el
 \end{lstlisting}
 
 \subsubsection{Mẫu Observer: \texttt{Trainer} và hệ sinh thái \texttt{ICallback}}
-Mỗi khi gắn một callback bằng \texttt{trainer.add\_callback(cb)}, \texttt{Trainer} gọi ngược \texttt{cb.set\_trainer(self)} để observer có thể tương tác an toàn, chẳng hạn \texttt{EarlyStopping} gọi \texttt{self.\_trainer.request\_stop()} và đọc \texttt{state\_dict()}. Bốn Concrete Observer gồm \texttt{LoggingCallback}, \texttt{EarlyStopping}, \texttt{CheckpointCallback} và \texttt{CsvLoggerCallback} hoàn toàn độc lập nhau: có thể gắn cùng lúc hoặc gỡ bớt mà không ảnh hưởng vòng lặp huấn luyện.
+Khi gắn một callback bằng \texttt{trainer.add\_callback(cb)}, \texttt{Trainer} gọi ngược \texttt{cb.set\_trainer(self)} để observer đọc \texttt{state\_dict()} hoặc phát tín hiệu dừng qua \texttt{request\_stop()} như trong \texttt{EarlyStopping}. Nhờ tách thành bốn observer độc lập gồm \texttt{LoggingCallback}, \texttt{EarlyStopping}, \texttt{CheckpointCallback} và \texttt{CsvLoggerCallback}, người dùng bật tắt từng tác vụ ghi log, lưu checkpoint hay xuất CSV mà không làm phình vòng lặp huấn luyện.
 
-\subsection{Đánh giá hiệu quả mẫu thiết kế và 4 bài mở rộng}
-Để chứng minh trực tiếp khả năng mở rộng theo nguyên lý \textbf{Open-Closed}, mỗi thành viên tự bổ sung \textbf{02 lớp mới} hoàn toàn qua cơ chế tự đăng ký và kế thừa interface, \textbf{0 dòng mã nguồn cũ bị sửa đổi} theo kết quả \texttt{git show --stat}.
+\subsection{Đánh giá hiệu quả mẫu thiết kế và 4 bài mở rộng}\label{sec:extensions}
+Để chứng minh tính mở rộng theo nguyên lý Open-Closed ngay trên mã nguồn, mỗi thành viên tự thêm \textbf{02 lớp mới} chỉ bằng kế thừa interface và gắn decorator đăng ký. Bảng~\ref{tab:extensions} và kết quả \texttt{git show -{}-stat} ở Listing~\ref{lst:git-ext} xác nhận cả bốn commit mở rộng đều không sửa bất kỳ dòng mã cũ nào.
 
 \begin{table}[H]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\caption{Đánh giá ưu điểm, chi phí của 4 mẫu thiết kế và 4 bài mở rộng thực tế}\label{tab:extensions}
+\caption{Tổng hợp 4 bài mở rộng thực tế chứng minh nguyên lý Open-Closed}\label{tab:extensions}
 \begin{tabular}{|C{1.45cm}|C{0.75cm}|L{3.2cm}|L{5.0cm}|C{2.0cm}|C{2.0cm}|}
 \hline
 \textbf{Commit} & \textbf{Chủ} & \textbf{Bài mở rộng mới} & \textbf{Mẫu \& Tệp mã nguồn mới} & \textbf{Dòng thêm} & \textbf{Sửa file cũ?} \\ \hline
@@ -128,7 +128,7 @@ Mỗi khi gắn một callback bằng \texttt{trainer.add\_callback(cb)}, \textt
 \end{tabular}
 \end{table}
 
-\begin{lstlisting}[language=Python, caption={Minh họa OCP: \texttt{LeakyReLU} tự đăng ký vào \texttt{LayerFactory} (0 dòng sửa mã cũ)}, label={lst:ext-diff}]
+\begin{lstlisting}[language=Python, caption={Minh họa OCP: \texttt{LeakyReLU} tự đăng ký vào \texttt{LayerFactory} mà không sửa mã cũ}, label={lst:ext-diff}]
 @LayerFactory.register("leaky_relu")
 class LeakyReLU(Activation):
     """Ham kich hoat LeakyReLU: f(x) = x neu x > 0, nguoc lai alpha * x."""
@@ -152,7 +152,7 @@ class LeakyReLU(Activation):
         return Tensor(np.where(mask, g, target_dtype.type(self._alpha) * g))
 \end{lstlisting}
 
-\begin{lstlisting}[caption={Kết quả thực tế từ \texttt{git show --stat} chứng minh 0 tệp cũ bị sửa đổi}, label={lst:git-ext}]
+\begin{lstlisting}[caption={Kết quả thực tế từ \texttt{git show -{}-stat} chứng minh 0 tệp cũ bị sửa đổi}, label={lst:git-ext}]
 commit 3f87869  feat(layers): mo rong LeakyReLU tu dang ky LayerFactory
  src/nnlib/layers/leaky_relu.py          |  60 +++++++++++++++++
  tests/unit/test_extension_leaky_relu.py | 115 ++++++++++++++++++++++++++++++++
@@ -174,8 +174,6 @@ commit 357a185  feat: them CsvLoggerCallback va kiem thu mo rong Observer
  2 files changed, 303 insertions(+)
 \end{lstlisting}
 
-\textbf{Đánh giá ưu điểm và nhược điểm thực tế của mẫu thiết kế:}
-\begin{itemize}[itemsep=1pt]
-  \item \textbf{Ưu điểm:} giảm mạnh độ phụ thuộc chéo, dễ bổ sung lớp, bộ tối ưu và callback mới như đã chứng minh qua 4 commit trên; hỗ trợ kiểm thử đơn vị cô lập bằng lớp giả \texttt{FakeLayer} và Fake View.
-  \item \textbf{Chi phí và đánh đổi:} tăng số lượng tệp và lớp lên 66 lớp; với cơ chế decorator của \texttt{LayerFactory} và \texttt{OptimizerFactory}, tệp lớp mở rộng cần được import để tự đăng ký vào \texttt{\_registry}, nhóm xử lý bằng cách import tường minh trong \texttt{\_\_init\_\_.py} của package khi dùng. Trong phạm vi mạng MLP nhỏ, chi phí lời gọi ảo của \texttt{Sequential} không đáng kể so với chi phí nhân ma trận NumPy.
-\end{itemize}
+Nhìn lại quá trình cài đặt, bốn mẫu thiết kế trên mang lại lợi ích rõ nhất ở giai đoạn tích hợp và viết kiểm thử: hai thành viên có thể thay thế bằng \texttt{FakeLayer} hoặc Fake View để kiểm thử độc lập từng tầng, đồng thời việc bổ sung lớp mới không tạo rủi ro phá vỡ code đang chạy.
+
+Tuy vậy, thiết kế này cũng có chi phí cụ thể. Số lượng lớp tăng lên 66 lớp với nhiều tệp nhỏ nên người mới đọc mã phải theo dõi qua các interface trung gian trước khi thấy cài đặt thật. Ngoài ra, cơ chế decorator \texttt{@register} chỉ thực thi khi module chứa lớp mở rộng được import; nếu quên import thì lỗi tra cứu tên chỉ xuất hiện lúc chạy, nên nhóm phải import tường minh các lớp mở rộng khi kích hoạt ở package tương ứng. Với kích thước mạng MLP trong đề tài, chi phí gọi phương thức đa hình qua \texttt{Sequential} rất nhỏ so với thời gian nhân ma trận của NumPy.

@@ -22,6 +22,7 @@
 \usepackage{pdflscape}
 \usepackage{array, tabularx, longtable, booktabs, multirow, colortbl}
 \usepackage{enumitem}
+\setlist[itemize,1]{label=--}
 \usepackage{caption}
 \captionsetup[table]{position=top, skip=8pt}
 \usepackage{xcolor}
@@ -135,7 +136,7 @@
   \includegraphics[height=4.0cm]{../figures/hust-shield.png}\par
 
   \vspace{1.3cm}
-  {\fontsize{24}{29}\selectfont\bfseries BÁO CÁO CUỐI KÌ\par}
+  {\fontsize{24}{29}\selectfont\bfseries BÁO CÁO CUỐI KỲ\par}
   \vspace{0.45cm}
   {\fontsize{14}{18}\selectfont\bfseries MÔN HỌC: LẬP TRÌNH HƯỚNG ĐỐI TƯỢNG\par}
   \vspace{0.55cm}
@@ -184,11 +185,11 @@
 \section*{Lời nói đầu}
 \addcontentsline{toc}{section}{Lời nói đầu}
 
-Trong học phần \textbf{Lập trình hướng đối tượng}, nhóm đã được học các nội dung cốt lõi như bốn tính chất cơ bản của lập trình hướng đối tượng (đóng gói, trừu tượng, kế thừa, đa hình), quan hệ kết tập giữa các đối tượng, lớp trừu tượng và giao diện (\texttt{interface}), xử lý ngoại lệ, các mẫu thiết kế (\textit{Design Patterns}), cũng như phân tích và thiết kế hướng đối tượng bằng ngôn ngữ mô hình hóa UML. Để vận dụng toàn diện các kiến thức này vào một bài toán thực tế có chiều sâu kỹ thuật, nhóm lựa chọn đề tài: \textit{``Xây dựng thư viện mạng nơ-ron đa tầng OOP từ đầu \texttt{nnlib} và ứng dụng nhận diện chữ số viết tay \texttt{digitapp}''}.
+Trong học phần \textbf{Lập trình hướng đối tượng}, nhóm đã được học các nội dung cốt lõi như bốn tính chất cơ bản gồm đóng gói, trừu tượng, kế thừa và đa hình, các quan hệ giữa đối tượng, lớp trừu tượng cùng giao diện \texttt{interface}, xử lý ngoại lệ, các mẫu thiết kế \textit{Design Patterns}, cũng như phân tích và thiết kế hướng đối tượng bằng ngôn ngữ mô hình hóa UML. Để vận dụng các kiến thức đó vào một bài toán kỹ thuật có chiều sâu, nhóm lựa chọn đề tài: \textit{``Xây dựng thư viện mạng nơ-ron đa tầng OOP từ đầu \texttt{nnlib} và ứng dụng nhận diện chữ số viết tay \texttt{digitapp}''}.
 
-Toàn bộ thư viện mạng nơ-ron --- từ lớp bọc \texttt{Tensor}, \texttt{Parameter}, các tầng tính toán gồm \texttt{Dense}, \texttt{ReLU}, \texttt{Sigmoid}, \texttt{Tanh}, \texttt{Softmax}, \texttt{Dropout}, hai lớp mở rộng \texttt{LeakyReLU} và \texttt{Flatten}, lan truyền ngược, hàm mất mát, bộ kiểm tra đạo hàm số học, đến các thuật toán tối ưu \texttt{SGD}, \texttt{Adam}, \texttt{RMSprop} và vòng lặp huấn luyện với 4 callback --- đều được cài đặt hoàn toàn từ đầu bằng \textbf{Python 3.10+ và NumPy}, không sử dụng PyTorch, TensorFlow hay scikit-learn. Trên nền thư viện đó, nhóm xây dựng ứng dụng \texttt{digitapp} gồm giao diện dòng lệnh CLI và giao diện đồ họa Tkinter theo mẫu MVP cho phép người dùng vẽ tay và nhận diện chữ số trên tập MNIST.
+Thay vì phụ thuộc vào các khung học sâu có sẵn như PyTorch, TensorFlow hay scikit-learn, nhóm tự thiết kế và cài đặt trọn bộ thư viện \texttt{nnlib} bằng \textbf{Python 3.10+ và NumPy}. Thư viện đi từ cấu trúc \texttt{Tensor}, \texttt{Parameter}, các tầng tính toán, hàm kích hoạt, lan truyền ngược, hàm mất mát và bộ kiểm tra đạo hàm số học, tới các thuật toán tối ưu cùng vòng lặp huấn luyện gắn callback. Trên nền lõi đó, nhóm phát triển ứng dụng \texttt{digitapp} với cả giao diện dòng lệnh CLI và giao diện đồ họa Tkinter theo mẫu MVP, cho phép vẽ tay hoặc nạp tệp ảnh để nhận diện chữ số theo chuẩn MNIST.
 
-Bản báo cáo đầy đủ này bao gồm \textbf{sơ đồ Use Case UML}, \textbf{sơ đồ lớp tổng thể gồm 46 lớp}, \textbf{trọn bộ 6 sơ đồ lớp chi tiết theo từng phân hệ phủ đủ 66/66 lớp}, \textbf{5 khung sơ đồ tuần tự khớp log \texttt{DEBUG}/\texttt{INFO}}, đặc tả chi tiết UC1--UC8, mã nguồn thực tế các quy tắc R1--R12 và 4 Design Pattern, truy vết từng ca kiểm thử T01--T24 trên 47 tệp với 300 ca kiểm thử, cùng đầy đủ số liệu và biểu đồ thực nghiệm E1--E6 kèm ảnh vẽ tay thật và minh họa 4 bước tiền xử lý R10.
+Báo cáo gồm 8 chương cùng phần tài liệu tham khảo và 4 phụ lục. Hai chương đầu trình bày bài toán, phân công nhóm và quy trình làm việc trên Git; Chương 3 và Chương 4 phân tích 8 Use Case, 12 quy tắc nghiệp vụ, kiến trúc 4 tầng, sơ đồ lớp UML phủ đủ 66 lớp cùng 4 luồng tuần tự. Bốn chương còn lại tập trung vào các mẫu thiết kế, nguyên lý OOP/SOLID, kết quả kiểm thử tự động, thực nghiệm trên MNIST cùng bộ ảnh vẽ tay và đóng gói tệp thực thi độc lập.
 
 Do hạn chế về mặt thời gian và kinh nghiệm, sản phẩm khó tránh khỏi những thiếu sót nhất định. Nhóm rất mong nhận được sự góp ý quý báu từ thầy và các bạn để hoàn thiện sản phẩm tốt hơn.
 
@@ -214,6 +215,19 @@ Cuối cùng, nhóm xin gửi lời cảm ơn chân thành và sâu sắc nhất
 \input{chapters/ch7_testing}
 \newpage
 \input{chapters/ch8_ketluan}
+\newpage
+\renewcommand{\refname}{Tài liệu tham khảo}
+\addcontentsline{toc}{section}{Tài liệu tham khảo}
+\begin{thebibliography}{9}
+  \bibitem{ref:lecun} Y.~LeCun, L.~Bottou, Y.~Bengio, and P.~Haffner, ``Gradient-Based Learning Applied to Document Recognition,'' \textit{Proceedings of the IEEE}, vol.~86, no.~11, pp.~2278--2324, 1998. Dữ liệu MNIST: \url{http://yann.lecun.com/exdb/mnist/}.
+  \bibitem{ref:gof} E.~Gamma, R.~Helm, R.~Johnson, and J.~Vlissides, \textit{Design Patterns: Elements of Reusable Object-Oriented Software}. Addison-Wesley, 1994.
+  \bibitem{ref:glorot} X.~Glorot and Y.~Bengio, ``Understanding the difficulty of training deep feedforward neural networks,'' in \textit{Proc. AISTATS}, vol.~9, pp.~249--256, 2010.
+  \bibitem{ref:he} K.~He, X.~Zhang, S.~Ren, and J.~Sun, ``Delving Deep into Rectifiers: Surpassing Human-Level Performance on ImageNet Classification,'' in \textit{Proc. IEEE ICCV}, pp.~1026--1034, 2015.
+  \bibitem{ref:dropout} N.~Srivastava, G.~Hinton, A.~Krizhevsky, I.~Sutskever, and R.~Salakhutdinov, ``Dropout: A Simple Way to Prevent Neural Networks from Overfitting,'' \textit{Journal of Machine Learning Research}, vol.~15, pp.~1929--1958, 2014.
+  \bibitem{ref:adam} D.~P.~Kingma and J.~Ba, ``Adam: A Method for Stochastic Optimization,'' in \textit{Proc. ICLR}, 2015.
+  \bibitem{ref:numpy} C.~R.~Harris et al., ``Array programming with NumPy,'' \textit{Nature}, vol.~585, pp.~357--362, 2020.
+  \bibitem{ref:mi4090} Vũ Thành Nam, \textit{Bài giảng học phần Lập trình hướng đối tượng (MI4090)}, Khoa Toán -- Tin, Đại học Bách khoa Hà Nội, 2026.
+\end{thebibliography}
 \newpage
 \input{chapters/appendices}
 

@@ -3,9 +3,11 @@
 %% ============================================================================
 \section{Phân công công việc và quy trình Git}\label{sec:phancong}
 
-Nhóm gồm 02 thành viên cùng thực hiện toàn bộ vòng đời dự án theo mô hình \textbf{phân chia song song theo phân hệ} ngay sau khi chốt hợp đồng giao tiếp \texttt{v0.1-contract}. Cách phân chia này giúp hai thành viên phát triển độc lập, tránh xung đột mã nguồn đồng thời vẫn đảm bảo hiểu sâu thiết kế của nhau thông qua duyệt chéo Pull Request.
+Nhóm gồm hai thành viên, phát triển song song theo từng phân hệ ngay sau khi thống nhất hợp đồng giao tiếp \texttt{v0.1-contract} ở Tuần 1. Cách chia ranh giới theo module giúp cả hai hạn chế xung đột khi ghép nhánh, đồng thời vẫn nắm được thiết kế của nhau nhờ bắt buộc duyệt chéo Pull Request trước khi gộp vào \texttt{develop}.
 
 \subsection{Phân công trách nhiệm theo phân hệ và Use Case}
+Trần Tuấn Anh phụ trách lõi mạng nơ-ron, lưu trữ mô hình và nhóm Use Case phát triển UC1--UC4; Nguyễn Minh Hà phụ trách thuật toán tối ưu, vòng huấn luyện, dữ liệu MNIST, giao diện CLI/GUI và nhóm Use Case người dùng cuối UC5--UC8. Bảng~\ref{tab:team} tổng hợp chi tiết trách nhiệm của từng thành viên.
+
 \begin{table}[H]
 \centering
 \footnotesize
@@ -28,13 +30,9 @@ Nguyễn Minh Hà & 202418890\newline Người B &
 \end{table}
 
 \subsection{Quy trình làm việc nhóm trên Git}
-Dự án áp dụng mô hình nhánh có kiểm soát theo hướng chốt hợp đồng trước và duyệt chéo Pull Request:
-\begin{itemize}[itemsep=2pt]
-  \item \textbf{Nhánh \texttt{main}:} lưu các cột mốc phát hành ổn định, hiện giữ tag hợp đồng gốc \texttt{v0.1-contract} tại \texttt{e4cdc47}; sẵn sàng gộp từ \texttt{develop} và gắn tag \texttt{v1.0} sau khi hoàn tất đóng gói và kiểm thử độc lập tệp \texttt{.exe}.
-  \item \textbf{Nhánh \texttt{develop}:} nhánh tích hợp chính; mọi thay đổi đều đi qua nhánh tính năng riêng \texttt{feature/a-*}, \texttt{feature/b-*} và Pull Request được thành viên còn lại duyệt trước khi gộp; tính đến \texttt{1c41aec} đã hoàn tất hơn 22 PR.
-  \item \textbf{Hợp đồng giao tiếp \texttt{v0.1-contract}:} trước khi viết code chi tiết ở Tuần 2, cả nhóm thống nhất và khóa các interface dùng chung gồm \texttt{Layer}, \texttt{ILossFunction}, \texttt{IOptimizer}, \texttt{IModelRepository}, \texttt{IDataset}, \texttt{ITransform} để phân hệ B có thể kiểm thử độc lập với lớp giả \texttt{FakeLayer} mà không phải chờ phân hệ A.
-  \item \textbf{Chuẩn commit và tác giả:} sử dụng Conventional Commits gồm \texttt{feat:}, \texttt{test:}, \texttt{docs:}, \texttt{fix:}, \texttt{chore:} bằng tiếng Việt rõ nghĩa; bổ sung tệp \texttt{.mailmap} để hợp nhất định danh Git cục bộ và tài khoản GitHub web cho thống kê \texttt{git shortlog} chính xác.
-\end{itemize}
+Nhóm tổ chức kho mã theo mô hình phân nhánh có kiểm soát. Nhánh \texttt{main} chỉ giữ các cột mốc ổn định, hiện đánh dấu tag hợp đồng gốc \texttt{v0.1-contract} tại commit \texttt{e4cdc47} và dùng để gộp bản phát hành \texttt{v1.0} sau khi kiểm thử độc lập tệp \texttt{.exe}. Mọi công việc hằng ngày diễn ra trên các nhánh tính năng \texttt{feature/a-*} và \texttt{feature/b-*}, sau đó mở Pull Request vào nhánh tích hợp \texttt{develop} để thành viên còn lại rà soát trước khi gộp; tính đến mốc \texttt{1c41aec}, nhóm đã hoàn tất 22 PR.
+
+Điểm mấu chốt giúp tiến độ hai bên không bị nghẽn là việc khóa sớm các giao diện dùng chung ở Tuần 1 gồm \texttt{Layer}, \texttt{ILossFunction}, \texttt{IOptimizer}, \texttt{IModelRepository}, \texttt{IDataset} và \texttt{ITransform}. Nhờ bộ hợp đồng này, phân hệ B viết và kiểm thử xong \texttt{Trainer}, \texttt{EarlyStopping} và \texttt{Predictor} bằng lớp giả \texttt{FakeLayer} trong lúc phân hệ A đang hoàn thiện các tầng tính toán. Về lịch sử commit, nhóm dùng quy ước Conventional Commits tiếng Việt với các tiền tố \texttt{feat:}, \texttt{test:}, \texttt{docs:}, \texttt{fix:}, \texttt{chore:}, đồng thời bổ sung tệp \texttt{.mailmap} để hợp nhất định danh Git cục bộ và tài khoản GitHub khi chạy \texttt{git shortlog}. Các mốc bàn giao song song của hai thành viên trong 6 tuần trên nhánh \texttt{develop} nằm ở Bảng~\ref{tab:roadmap}.
 
 \begin{table}[H]
 \centering
@@ -49,14 +47,14 @@ Tuần 2 & Nền tảng toán học & \texttt{Tensor}, \texttt{Parameter}, \text
 Tuần 3 & Lắp ráp \& Kiểm chứng & \texttt{Sequential}, \texttt{LayerFactory}, \texttt{ModelBuilder}, \texttt{GradientChecker}, \texttt{NpzModelRepository}, \texttt{ModelController} & \texttt{Trainer}, \texttt{TrainingHistory}, \texttt{Logging}, \texttt{EarlyStopping}, \texttt{Checkpoint}, \texttt{ConfusionMatrix}, test XOR \\ \hline
 Tuần 4 & Tích hợp \& Ứng dụng & Test kiến trúc I2, \texttt{mnist\_tiny.npz}, \texttt{LeakyReLU}, \texttt{Flatten}, thực nghiệm E1--E5, 50 ảnh \texttt{a} & \texttt{DigitPreprocessor} R10/R12, \texttt{Predictor} R11, \texttt{RecognitionController}, CLI, GUI MVP, 50 ảnh \texttt{b} \\ \hline
 Tuần 5 & UML, E6 \& Mở rộng & Sơ đồ lớp tổng thể \& 6 phân hệ, sơ đồ tuần tự 1, 2, \texttt{test\_uml\_sync.py} 66/66 lớp & Thực nghiệm E6 trên 100 ảnh, \texttt{RMSprop}, \texttt{CsvLoggerCallback}, sơ đồ tuần tự 3, 4, \texttt{README.md} \\ \hline
-Tuần 6 & Đóng gói \& Báo cáo & \texttt{.mailmap}, đồng bộ README, sinh biểu đồ, báo cáo LaTeX \& slide HUST Red 16:9 & Đóng gói \texttt{digitapp\_gui.exe} bằng \texttt{build\_exe.py}, diễn tập demo 7 bước \& kiểm tra máy sạch \\ \hline
+Tuần 6 & Đóng gói \& Báo cáo & \texttt{.mailmap}, đồng bộ README, sinh biểu đồ, báo cáo cuối kỳ \& slide thuyết trình & Đóng gói \texttt{digitapp\_gui.exe} bằng \texttt{build\_exe.py}, kiểm thử kịch bản demo \& chạy thử máy sạch \\ \hline
 \end{tabular}
 \end{table}
 
 \subsection{Quy ước mã nguồn và kiểm soát chất lượng tự động}
-Để mã nguồn do hai người viết vẫn đồng nhất như một tác giả duy nhất, nhóm cấu hình sẵn \texttt{pyproject.toml} với độ dài dòng tối đa 88 ký tự, Python target 3.10 và bắt buộc vượt qua 3 kiểm tra trước khi tạo PR:
+Để mã nguồn do hai người viết giữ cùng một phong cách, nhóm cấu hình sẵn \texttt{pyproject.toml} với độ dài dòng tối đa 88 ký tự và chuẩn Python 3.10. Trước mỗi lần tạo Pull Request, mã nguồn phải vượt qua cả ba bước kiểm tra tự động sau:
 \begin{enumerate}[itemsep=1pt]
-  \item \texttt{ruff check .} --- đảm bảo không có import thừa, biến chết hay lỗi phong cách PEP 8.
-  \item \texttt{black --check .} --- đảm bảo định dạng xuống dòng, dấu nháy kép và khoảng trắng thống nhất.
-  \item \texttt{python -m pytest -q} --- đảm bảo toàn bộ 300 kiểm thử đơn vị, tích hợp, kiến trúc AST và đồng bộ UML đều đạt 100\%.
+  \item Chạy \texttt{ruff check .} để loại bỏ import thừa, biến chưa dùng và các lỗi phong cách PEP 8.
+  \item Chạy \texttt{black -{}-check .} để giữ định dạng xuống dòng, dấu nháy kép và khoảng trắng đồng nhất.
+  \item Chạy \texttt{python -m pytest -q} để xác nhận toàn bộ 300 bài kiểm thử đơn vị, tích hợp, kiến trúc AST và đồng bộ UML đều đạt.
 \end{enumerate}
