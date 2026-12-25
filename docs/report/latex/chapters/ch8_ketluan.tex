@@ -1,0 +1,20 @@
+%% ============================================================================
+%% CHUONG 8: KET LUAN VA HUONG PHAT TRIEN
+%% ============================================================================
+\section{Kết luận và hướng phát triển}\label{sec:ketluan}
+
+\subsection{Kết quả đạt được}
+Sau 6 tuần triển khai theo quy trình hợp đồng giao tiếp \texttt{v0.1-contract} và duyệt chéo Pull Request, nhóm đã hoàn thiện cả hai phân hệ đề ra. Ở tầng lõi, thư viện \texttt{nnlib} gồm 42 lớp thuần Python và NumPy đáp ứng đầy đủ phép lan truyền thuận, lan truyền ngược, kiểm tra đạo hàm số học với sai số trên \texttt{float64} đều nhỏ hơn $10^{-5}$, lưu nạp nguyên tử và vòng lặp huấn luyện gắn callback. Kết quả đối chứng với PyTorch và scikit-learn cho thấy độ chính xác trên tập kiểm tra MNIST đạt cùng dải 97,73\%--97,96\%, còn tốc độ suy luận một ảnh giữ ở mức dưới 0,07 ms.
+
+Ở tầng ứng dụng, \texttt{digitapp} tích hợp đủ 8 Use Case UC1--UC8 cùng 12 quy tắc nghiệp vụ R1--R12 trên cả CLI lẫn giao diện đồ họa Tkinter theo mẫu MVP. Mô hình đóng gói \texttt{models/mnist\_mlp} đạt \textbf{98,04\%} trên tập kiểm tra MNIST và \textbf{87,00\%} trên 100 ảnh vẽ tay hoàn toàn mới, tăng \textbf{+18,00\%} nhờ bước căn tâm khối lượng theo R10. Toàn bộ 66 lớp trong \texttt{src/} đồng bộ tự động với sơ đồ UML qua \texttt{test\_uml\_sync.py}, 4 bài mở rộng chứng minh nguyên lý Open-Closed với 0 dòng sửa mã cũ, bộ kiểm thử tự động đạt \textbf{300/300 pass}, \texttt{ruff check .} không cảnh báo, lịch sử ghi nhận \textbf{90 commit} trên \texttt{develop} và ứng dụng đã đóng gói thành tệp \texttt{.exe} chạy độc lập.
+
+\subsection{Hạn chế}
+Bên cạnh các mục tiêu đã đạt, sản phẩm vẫn còn ba giới hạn rõ rệt:
+\begin{itemize}[itemsep=2pt]
+  \item Kiến trúc hiện chỉ hỗ trợ mạng MLP truyền thẳng cho ảnh chữ số đơn $28\times 28$; chưa có lớp tích chập CNN để khai thác tính bất biến dịch chuyển nội tại và chưa tách được chuỗi nhiều chữ số viết liền nhau.
+  \item Phép toán chạy hoàn toàn trên CPU bằng NumPy với tốc độ khoảng 1 giây mỗi epoch trên 54\,000 ảnh MNIST; mức này phù hợp cho học thuật và mạng nhỏ nhưng chưa thay thế được GPU khi mở rộng sang ảnh màu cỡ lớn.
+  \item Quá trình huấn luyện chưa áp dụng tăng cường dữ liệu xoay nghiêng và dịch ngẫu nhiên, dẫn đến trên bộ 100 ảnh vẽ tay tự do hai chữ số \texttt{1} và \texttt{9} mới đạt recall 60\% do dễ nhầm sang \texttt{4} và \texttt{8}.
+\end{itemize}
+
+\subsection{Hướng phát triển}
+Từ những giới hạn trên, nhóm dự kiến ba hướng mở rộng tiếp theo. Về kiến trúc mạng, có thể bổ sung các tầng \texttt{Conv2D}, \texttt{MaxPool2D} và \texttt{BatchNorm} kế thừa \texttt{Layer} rồi đăng ký qua \texttt{LayerFactory}, tận dụng trực tiếp lớp \texttt{Flatten} đã có sẵn. Với bài toán nét viết nghiêng của chữ số \texttt{1} và \texttt{9}, bước tăng cường dữ liệu xoay nhẹ $\pm 15^\circ$, co giãn và dịch ngẫu nhiên khi huấn luyện sẽ cải thiện rõ độ ổn định ngoài MNIST. Ở tầng ứng dụng và vận hành, giao diện GUI có thể mở rộng sang nhận diện chuỗi nhiều chữ số, lưu lịch sử dự đoán, chọn nạp nhiều tệp mô hình ngay trên màn hình, kết hợp GitHub Actions CI chạy tự động \texttt{pytest}, \texttt{ruff}, \texttt{black} và dựng tệp \texttt{.exe}.

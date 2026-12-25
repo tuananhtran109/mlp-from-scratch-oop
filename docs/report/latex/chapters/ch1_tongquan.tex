@@ -1,0 +1,46 @@
+%% ============================================================================
+%% CHUONG 1: TONG QUAN
+%% ============================================================================
+\section{Tổng quan}\label{sec:tongquan}
+
+\subsection{Lý do chọn đề tài}
+Mạng nơ-ron đa tầng MLP là nền tảng của nhiều hệ thống học sâu hiện nay. Tuy vậy, khi chỉ gọi các hàm dựng sẵn trong PyTorch hay TensorFlow, người học ít có dịp chạm trực tiếp vào cơ chế vận hành phía dưới như lan truyền ngược, lưu bộ nhớ đệm, khởi tạo trọng số, cập nhật tối ưu hay tiền xử lý ảnh đầu vào.
+
+Với học phần \textbf{Lập trình hướng đối tượng}, bài toán tự xây dựng thư viện mạng nơ-ron \texttt{nnlib} kèm ứng dụng nhận diện chữ số viết tay \texttt{digitapp} bằng Python 3.10+ và NumPy~\cite{ref:numpy} mang lại nhiều giá trị thực hành. Trước hết, từng khái niệm trong mạng nơ-ron như \texttt{Tensor}, \texttt{Parameter}, \texttt{Layer}, \texttt{Dense}, \texttt{Dropout}, \texttt{Sequential}, \texttt{ILossFunction}, \texttt{IOptimizer} hay \texttt{ICallback} đều ánh xạ trực tiếp sang cây kế thừa, giao diện trừu tượng và các mẫu thiết kế chuẩn~\cite{ref:gof}. Ngoài ra, do không dùng thư viện học máy ngoài, nhóm phải tự cài đặt và kiểm chứng từng công thức giải tích bằng sai phân hữu hạn trên \texttt{float64} qua \texttt{GradientChecker}. Về mặt kỹ thuật phần mềm, cấu trúc hai phân hệ tách biệt tạo cơ hội để hai thành viên làm việc theo quy trình chuẩn: chốt hợp đồng \texttt{v0.1-contract}, chạy kiểm thử tự động, đồng bộ sơ đồ UML bằng AST, chuẩn hóa mã với \texttt{ruff}/\texttt{black} và đóng gói bằng PyInstaller.
+
+\subsection{Mục tiêu}
+Nhóm đặt ra bốn mục tiêu định lượng làm chuẩn kiểm chứng cho toàn bộ bài tập lớn:
+\begin{enumerate}[itemsep=2pt]
+  \item Cài đặt lõi thư viện \texttt{nnlib} thuần NumPy gồm \texttt{Tensor}, \texttt{Parameter}, tầng \texttt{Dense}, các hàm kích hoạt \texttt{ReLU}, \texttt{Sigmoid}, \texttt{Tanh}, \texttt{Softmax}, lớp \texttt{Dropout} và mạng \texttt{Sequential}. Thư viện hỗ trợ hai hàm mất mát \texttt{MSELoss}, \texttt{CrossEntropyLoss}, ba bộ khởi tạo \texttt{He}, \texttt{Xavier}, \texttt{Zeros}, hai bộ tối ưu \texttt{SGD} có momentum, \texttt{Adam} cùng bốn lớp mở rộng là \texttt{LeakyReLU}, \texttt{Flatten}, \texttt{RMSprop} và \texttt{CsvLoggerCallback}.
+  \item Giữ sai số tương đối giữa đạo hàm giải tích và sai phân trung tâm trên \texttt{float64} nhỏ hơn $10^{-5}$ ở mọi tầng và hàm mất mát. Khi huấn luyện trên bộ MNIST~\cite{ref:lecun} gồm 60\,000 ảnh huấn luyện và 10\,000 ảnh kiểm tra, cấu hình dùng Adam cần đạt tối thiểu 97\% và SGD tối thiểu 95\% độ chính xác.
+  \item Hoàn thiện ứng dụng \texttt{digitapp} với đủ giao diện dòng lệnh CLI gồm ba lệnh \texttt{train}, \texttt{evaluate}, \texttt{predict} và giao diện đồ họa Tkinter theo mẫu MVP. Pipeline nhận diện cài đủ bước căn tâm khối lượng ở quy tắc R10, lọc ngưỡng tin cậy ở R11 và bắt an toàn canvas trống ở R12.
+  \item Tổ chức kiến trúc tách tầng theo nguyên lý SOLID cùng các mẫu thiết kế Composite, Factory, Strategy, Observer, Builder, Template Method, Repository và MVP. Mọi lớp trong mã nguồn phải đồng bộ tự động với sơ đồ UML, vượt qua bộ kiểm thử đơn vị và tích hợp trên \texttt{pytest}, đồng thời đóng gói thành tệp \texttt{.exe} chạy độc lập trên máy không cài Python.
+\end{enumerate}
+
+\subsection{Phạm vi chương trình}
+Bài tập lớn giới hạn vào bài toán phân loại chữ số đơn từ 0 đến 9 theo chuẩn ảnh xám $28\times28$ của MNIST, chạy ngoại tuyến trên CPU bằng mạng MLP truyền thẳng cài đặt thuần Python và NumPy. Ứng dụng hỗ trợ tiền xử lý ảnh đơn nét, suy luận qua dòng lệnh CLI hoặc giao diện Tkinter và lưu trữ mô hình dưới dạng cặp tệp cục bộ \texttt{.json + .npz}. Mã nguồn thực thi của sản phẩm không phụ thuộc vào bất kỳ thư viện học máy ngoài nào như PyTorch, TensorFlow hay scikit-learn.
+
+\subsection{Ngôn ngữ và công nghệ sử dụng}
+Hệ thống chỉ giữ các phụ thuộc tối thiểu cho tính toán mảng, xử lý ảnh, giao diện chuẩn và kiểm thử tự động như tổng hợp ở Bảng~\ref{tab:techstack}.
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Danh mục ngôn ngữ, thư viện và công cụ kỹ thuật sử dụng trong dự án}\label{tab:techstack}
+\begin{tabular}{|L{3.2cm}|L{2.8cm}|L{8.8cm}|}
+\hline
+\textbf{Công nghệ / Công cụ} & \textbf{Phiên bản} & \textbf{Vai trò trong hệ thống} \\ \hline
+Python & $\ge 3.10$ & Ngôn ngữ chính; hỗ trợ type hint \texttt{X | Y}, \texttt{dataclass}, \texttt{abc.ABC} và \texttt{pathlib}. \\ \hline
+NumPy & \texttt{>=1.24.0} & Tính toán mảng đa chiều, đại số tuyến tính cho toàn bộ lõi \texttt{nnlib} và lưu/nạp \texttt{.npz}. \\ \hline
+Pillow & \texttt{>=10.0.0} & Xử lý ảnh xám, co kích thước LANCZOS trong \texttt{DigitPreprocessor} và bộ đệm ảnh vẽ trên canvas GUI. \\ \hline
+Tkinter & Thư viện chuẩn & Xây dựng giao diện đồ họa vẽ tay, hiển thị kết quả và biểu đồ thanh xác suất 10 chữ số. \\ \hline
+pytest & \texttt{>=7.4.0} & Chạy 300 bài kiểm thử đơn vị, tích hợp, kiến trúc AST, đồng bộ UML và smoke test GUI/CLI. \\ \hline
+ruff \& black & \texttt{>=0.4 / >=24.0} & Kiểm tra lint tĩnh theo PEP 8 và định dạng mã nguồn thống nhất toàn nhóm. \\ \hline
+PyInstaller & \texttt{>=6.0.0} & Đóng gói ứng dụng GUI kèm \texttt{config/} và \texttt{models/} thành tệp thực thi độc lập dạng \texttt{onefile} và \texttt{onedir}. \\ \hline
+Git \& GitHub & GitHub Flow & Quản lý nhánh \texttt{main}, \texttt{develop}, \texttt{feature/*}, duyệt chéo PR và gắn tag hợp đồng \texttt{v0.1-contract}. \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{Quy mô mã nguồn thực tế}
+Tính đến commit \texttt{1c41aec} trên nhánh \texttt{develop}, thư mục \texttt{src/} chứa \textbf{63 tệp Python} chia khá đều giữa lõi \texttt{nnlib} với 35 tệp, 3\,690 dòng và ứng dụng \texttt{digitapp} với 28 tệp, 4\,199 dòng. Tổng mã nguồn sản phẩm đạt \textbf{7\,889 dòng}, tính cả docstring tiếng Việt, chú thích quy tắc và các tệp \texttt{\_\_init\_\_.py}, chưa tính 47 tệp kiểm thử trong \texttt{tests/} và 8 script trong \texttt{scripts/}. Nhóm công khai toàn bộ mã nguồn tại \url{https://github.com/tuananhtran109/mlp-from-scratch-oop}.

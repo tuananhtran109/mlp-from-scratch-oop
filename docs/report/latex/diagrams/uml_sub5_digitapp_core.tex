@@ -1,0 +1,191 @@
+\documentclass[tikz,border=6pt]{standalone}
+\input{uml_style}
+
+\begin{document}
+\begin{tikzpicture}[
+  boxA/.style={umlcls={pkgAbdr}, rectangle split part fill={pkgAbdr!20, white, white}},
+  boxB/.style={umlcls={pkgBbdr}, rectangle split part fill={pkgBbdr!20, white, white}},
+  boxI/.style={umlcls={pkgIbdr}, rectangle split part fill={pkgIbdr!18, white, white}},
+  boxD/.style={umlcls={pkgPbdr}, rectangle split part fill={pkgPbdr!18, white, white}}
+]
+
+  \node[font=\small\sffamily\bfseries, text=hustblue!95!black] at (11.2, 10.65)
+    {Phân hệ 5: \texttt{digitapp.data}, \texttt{metrics}, \texttt{config}, \texttt{predictor} \& \texttt{controllers} (16 lớp)};
+
+  % ROW 1: DATA + TRANSFORMS + METRICS + CONFIG
+  \node[boxI] (ids) at (1.9, 9.25) {
+    \guillemotleft interface\guillemotright\\\textbf{IDataset}
+    \nodepart{second} \textit{(contract v0.1)}
+    \nodepart{third} \texttt{+\_\_len\_\_(), +\_\_getitem\_\_()}
+  };
+  \node[boxB] (mnist) at (1.9, 6.75) {
+    \textbf{MnistDataset} {\tiny(R9)}
+    \nodepart{second}
+    \texttt{-\_images: ndarray}\\
+    \texttt{-\_labels: ndarray}
+    \nodepart{third}
+    \texttt{+images() / +labels()}\\
+    \texttt{+from\_idx(img, lbl)\$}\\
+    \texttt{+split(val\_ratio, seed)}
+  };
+  \node[boxB] (dl) at (1.9, 3.75) {
+    \textbf{DataLoader} {\tiny(R9)}
+    \nodepart{second}
+    \texttt{-\_dataset: IDataset}\\
+    \texttt{-\_batch\_size: int}\\
+    \texttt{-\_shuffle, -\_one\_hot}\\
+    \texttt{-\_encoder: OneHotEncoder}\\
+    \texttt{-\_rng: Generator}
+    \nodepart{third}
+    \texttt{+\_\_iter\_\_() / +\_\_len\_\_()}
+  };
+
+  \node[boxI] (itrf) at (8.7, 9.25) {
+    \guillemotleft interface\guillemotright\\\textbf{ITransform}
+    \nodepart{second} \textit{(contract v0.1)}
+    \nodepart{third} \texttt{+\_\_call\_\_(x)*: ndarray}
+  };
+  \node[boxB] (oh) at (5.65, 6.75) {
+    \textbf{OneHotEncoder}
+    \nodepart{second} \texttt{-\_num\_classes: int}
+    \nodepart{third} \texttt{+num\_classes(); +\_\_call\_\_()}
+  };
+  \node[boxB] (norm) at (9.25, 6.75) {
+    \textbf{Normalizer}
+    \nodepart{second} \texttt{-\_scale: float}
+    \nodepart{third} \texttt{+scale(); +\_\_call\_\_()}
+  };
+  \node[boxB] (prep) at (13.65, 6.60) {
+    \textbf{DigitPreprocessor} {\tiny(R10, R12)}
+    \nodepart{second}
+    \texttt{-\_target\_size: int (28)}\\
+    \texttt{-\_box\_size: int (20)}\\
+    \texttt{-\_empty\_threshold: float}
+    \nodepart{third}
+    \texttt{+process\_to\_2d(image): arr}\\
+    \texttt{+process(image): arr}\\
+    \texttt{+\_\_call\_\_(x): arr}
+  };
+
+  \node[boxB] (cm) at (17.8, 8.95) {
+    \textbf{ConfusionMatrix}
+    \nodepart{second}
+    \texttt{-\_num\_classes: int}\\
+    \texttt{-\_matrix: ndarray}
+    \nodepart{third}
+    \texttt{+update(y\_t, y\_p); +reset()}\\
+    \texttt{+accuracy() / +per\_class\_recall()}\\
+    \texttt{+format\_table()}\\
+    \texttt{+from\_predictions()\$}
+  };
+  \node[boxB] (cfg) at (20.9, 5.75) {
+    \textbf{AppConfig}
+    \nodepart{second}
+    \texttt{-\_path: Path}\\
+    \texttt{-\_values: dict}
+    \nodepart{third}
+    \texttt{+load() / +validate()}\\
+    \texttt{+from\_dict(v)\$}\\
+    \texttt{+model\_path()}\\
+    \texttt{+confidence\_threshold()}\\
+    \texttt{+canvas\_size/brush\_width()}\\
+    \texttt{+log\_dir()}
+  };
+
+  % ROW 2: PREDICTION & PREDICTOR
+  \node[boxD] (pdc) at (17.6, 3.65) {
+    \guillemotleft dataclass\guillemotright\\\textbf{Prediction}
+    \nodepart{second}
+    \texttt{+digit: int}\\
+    \texttt{+probabilities: tuple}\\
+    \texttt{+confidence: float}\\
+    \texttt{+is\_confident: bool}\\
+    \texttt{+message: str}
+    \nodepart{third} \textit{(bất biến)}
+  };
+  \node[boxB] (pred) at (13.85, 3.65) {
+    \textbf{Predictor} {\tiny(R11)}
+    \nodepart{second}
+    \texttt{-\_model: Layer}\\
+    \texttt{-\_threshold: float}
+    \nodepart{third}
+    \texttt{+model() / +threshold()}\\
+    \texttt{+from\_repository(repo, p, th)\$}\\
+    \texttt{+predict(vector): Prediction}
+  };
+  \node[boxD] (rres) at (18.7, 0.35) {
+    \guillemotleft dataclass\guillemotright\\\textbf{RecognitionResult}
+    \nodepart{second}
+    \texttt{+digit, +probabilities}\\
+    \texttt{+confidence, +is\_confident}\\
+    \texttt{+is\_empty, +message}\\
+    \texttt{+prediction: Prediction}\\
+    \texttt{+processed\_image: ndarray}
+    \nodepart{third} \textit{(bất biến)}
+  };
+
+  % ROW 3: 4 CONTROLLERS (well spaced!)
+  \node[boxA] (mc) at (1.9, 0.35) {
+    \textbf{ModelController} {\tiny(A: UC1--4)}
+    \nodepart{second}
+    \texttt{-\_repository: IModelRepo}\\
+    \texttt{-\_grad\_checker: GradChecker}\\
+    \texttt{-\_loss\_fn: ILossFunction}
+    \nodepart{third}
+    \texttt{+build\_model(cfg, dim, name)}\\
+    \texttt{+forward(m, x, eval\_mode)}\\
+    \texttt{+check\_gradients(m, x, y)}\\
+    \texttt{+save\_model() / +load\_model()}
+  };
+  \node[boxB] (tc) at (6.45, 0.35) {
+    \textbf{TrainController} {\tiny(B: UC5)}
+    \nodepart{second}
+    \texttt{-\_repository: IModelRepo}\\
+    \texttt{-\_model\_controller: ModelCtrl}
+    \nodepart{third}
+    \texttt{+train(cfg, overrides,}\\
+    \texttt{\ \ \ \ \ \ extra\_callbacks): dict}
+  };
+  \node[boxB] (ec) at (10.45, 0.35) {
+    \textbf{EvaluateController} {\tiny(B: UC6)}
+    \nodepart{second}
+    \texttt{-\_repository: IModelRepo}
+    \nodepart{third}
+    \texttt{+evaluate(model\_path,}\\
+    \texttt{\ \ \ \ \ \ data\_dir, cfg): dict}
+  };
+  \node[boxB] (rc) at (14.55, 0.35) {
+    \textbf{RecognitionController} {\tiny(B: UC7--8)}
+    \nodepart{second}
+    \texttt{-\_predictor: Predictor}\\
+    \texttt{-\_preprocessor: ITransform}\\
+    \texttt{-\_repository: IModelRepo}\\
+    \texttt{-\_model\_path, -\_threshold}
+    \nodepart{third}
+    \texttt{+load\_app\_settings(cfg)}\\
+    \texttt{+load\_model(path, cfg)}\\
+    \texttt{+recognize\_drawing(img)}\\
+    \texttt{+recognize\_file(path)}
+  };
+
+  % Relationships
+  \draw[rea] (mnist.north) -- (ids.south);
+  \draw[rea] (oh.north) -- (itrf.south west);
+  \draw[rea] (norm.north) -- (itrf.south);
+  \draw[rea] (prep.north west) -- (itrf.south east);
+  \draw[agg] (dl.north) -- (mnist.south);
+  \draw[comp] (dl.north east) -- (oh.south west);
+
+  \draw[dep] (pred.east) -- node[rlbl,above]{\tiny creates} (pdc.west);
+  \draw[agg] (rc.north) -- node[rlbl,pos=0.50,right=2pt,fill=white,inner sep=1pt]{\tiny \_predictor} (pred.south);
+  \draw[agg] (rc.north west) -- ++(-0.35,0) |- (11.45, 2.10) -- (11.45, 5.15) -| ([xshift=0.35cm]prep.south west);
+  \node[rlbl,fill=white,inner sep=1pt] at (11.95, 1.92) {\tiny \_prep};
+  \draw[dep] (rc.east) -- node[rlbl,above,fill=white,inner sep=1pt]{\tiny returns} (rres.west);
+  \draw[agg] (rres.north) -- node[rlbl,pos=0.50,right=2pt,fill=white,inner sep=1pt]{\tiny pred} (pdc.south);
+  \draw[agg, draw=hustred!80] (tc.west) -- node[rlbl,above,fill=white,inner sep=1pt,text=hustred]{\tiny B$\to$A} (mc.east);
+  \draw[dep] (ec.north) -- ++(0,0.45) -| (11.05, 8.85) -- (cm.west);
+  \draw[dep] (tc.north) to[bend left=12] (dl.south east);
+  \draw[dep] (rc.south east) -- ++(0,-0.45) -- ++(6.35,0) |- (cfg.east);
+
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,226 @@
+%% ============================================================================
+%% CHUONG 7: KIEM THU, THUC NGHIEM VA DONG GOI
+%% ============================================================================
+\section{Kiểm thử, thực nghiệm và đóng gói}\label{sec:testing}
+
+\subsection{Dữ liệu mẫu và kết quả 300 kiểm thử tự động}
+Nhóm tách riêng ba nguồn dữ liệu để phục vụ huấn luyện, kiểm thử ngoại tuyến và đánh giá chữ viết tay thực. Dữ liệu huấn luyện chính lấy từ bộ MNIST gốc~\cite{ref:lecun} trong \texttt{data/raw/}, gồm 4 tệp IDX nén \texttt{.gz} với 60\,000 ảnh train và 10\,000 ảnh test cỡ $28\times 28$ mức xám 0--255. Để bài kiểm thử tích hợp I1 chạy ngoại tuyến trong vài giây, nhóm trích riêng tập nhỏ \texttt{tests/fixtures/mnist\_tiny.npz} gồm 200 ảnh shape \texttt{(200, 784)}, chia đều 20 ảnh mỗi chữ số. Riêng cho thực nghiệm nhận diện ngoài MNIST, hai thành viên tự vẽ 100 ảnh mới trong \texttt{tests/fixtures/drawn\_digits/} qua script \texttt{collect\_drawn\_digits.py} với 50 ảnh từ tác giả \texttt{a} và 50 ảnh từ tác giả \texttt{b} như Hình~\ref{fig:drawn-sample}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{../figures/fig_drawn_digits_sample.png}
+  \caption{Mẫu ảnh chữ số vẽ tay thực tế trong \texttt{tests/fixtures/drawn\_digits/}; hàng trên của tác giả \texttt{a}, hàng dưới của tác giả \texttt{b}}\label{fig:drawn-sample}
+\end{figure}
+
+Bộ kiểm thử tự động hiện gồm \textbf{47 tệp với 300 ca kiểm thử}, chạy toàn bộ đạt \textbf{300/300 passed} cùng \texttt{ruff check .} sạch. Bảng~\ref{tab:t01-t24} truy vết đầy đủ từng ca kiểm thử T01--T24 theo đúng mã số trong đặc tả và mã nguồn \texttt{tests/}, kèm nhóm kiểm thử bổ sung, tích hợp I1--I2, 4 bài mở rộng và kiểm tra đồng bộ UML/tuần tự. Danh sách chi tiết 47 tệp kiểm thử và số ca trên từng tệp nằm ở Bảng~\ref{tab:pytest-47} thuộc Phụ lục~\ref{app:classes}.
+
+{\setlength{\tabcolsep}{3.5pt}\scriptsize
+\begin{longtable}{|C{1.0cm}|C{0.65cm}|L{5.25cm}|L{5.6cm}|C{1.25cm}|}
+\caption{Bảng truy vết từng ca kiểm thử T01--T24 khớp đặc tả và mã nguồn \texttt{tests/}, cùng I1--I2 và kiểm thử mở rộng}\label{tab:t01-t24}\\
+\hline
+\textbf{Mã} & \textbf{Chủ} & \textbf{Kịch bản kiểm thử} & \textbf{Tệp kiểm thử chính} & \textbf{Kết quả} \\ \hline
+\endfirsthead
+\hline
+\textbf{Mã} & \textbf{Chủ} & \textbf{Kịch bản kiểm thử} & \textbf{Tệp kiểm thử chính} & \textbf{Kết quả} \\ \hline
+\endhead
+T01 & A & \texttt{Dense.forward} với $W, b$ cố định, đúng shape và giá trị & \texttt{test\_dense.py} -- 5 (T01--T03) & PASS \\ \hline
+T02 & A & \texttt{Dense} nhận đầu vào sai shape ném \texttt{ShapeMismatchError} theo R1 & \texttt{test\_dense.py} & PASS \\ \hline
+T03 & A & Gradient check \texttt{Dense} trên \texttt{float64} đạt sai số $<10^{-5}$ & \texttt{test\_dense.py} & PASS \\ \hline
+T04 & A & \texttt{ReLU} forward/backward với số âm, đạo hàm 0 khi $x \le 0$ & \texttt{test\_activations.py} -- 11 (T04--T06) & PASS \\ \hline
+T05 & A & Gradient check \texttt{Sigmoid} và \texttt{Tanh} đạt sai số $<10^{-5}$ & \texttt{test\_activations.py} & PASS \\ \hline
+T06 & A & \texttt{Softmax} ổn định số với đầu vào lớn $\approx 1000$ theo R4 & \texttt{test\_activations.py} & PASS \\ \hline
+T07 & A & \texttt{Dropout} ở chế độ \texttt{eval()} và \texttt{train()} theo R3, kiểm tra \texttt{rate} & \texttt{test\_dropout.py} -- 4 & PASS \\ \hline
+T08 & A & \texttt{CrossEntropyLoss} khớp tính tay $-\ln(0{,}7)$ và kẹp $\epsilon$ theo R4 & \texttt{test\_losses\_and\_\allowbreak gradcheck.py} -- 6 (T08--T09) & PASS \\ \hline
+T09 & A & Gọi \texttt{backward()} trước \texttt{forward()} ném \texttt{StateError} theo R2 & \texttt{test\_losses\_and\_\allowbreak gradcheck.py} & PASS \\ \hline
+T10 & A & \texttt{Sequential} và \texttt{Sequential} lồng nhau, lan truyền \texttt{train/eval} & \texttt{test\_sequential.py} -- 3 & PASS \\ \hline
+T11 & A & \texttt{LayerFactory} tự đăng ký và \texttt{ModelBuilder} kiểm tra chiều R5 & \texttt{test\_factory\_and\_\allowbreak builder.py} -- 5 & PASS \\ \hline
+T12 & A & \texttt{NpzModelRepository} lưu/nạp nguyên tử, version/pickle/rollback R6 & \texttt{test\_repository.py} -- 4 & PASS \\ \hline
+T13 & B & \texttt{SGD.step} có và không momentum khớp tính tay 2 bước, biên R7 & \texttt{test\_optimizer\_sgd.py} -- 15 & PASS \\ \hline
+T14 & B & \texttt{Adam.step} hiệu chỉnh bias correction, biên R7 & \texttt{test\_optimizer\_adam.py} -- 30 & PASS \\ \hline
+T15 & B & \texttt{Trainer} huấn luyện bài toán XOR giảm loss rõ rệt & \texttt{int/test\_trainer\_xor.py} -- 2 & PASS \\ \hline
+T16 & B & Thứ tự gọi callback \texttt{begin} $\to$ \texttt{epoch\_end} $\to$ \texttt{end} & \texttt{test\_trainer.py} -- 5, \texttt{test\_callbacks\_and\_\allowbreak history.py} -- 9 & PASS \\ \hline
+T17 & B & \texttt{EarlyStopping} dừng sau \texttt{patience} epoch và khôi phục trọng số R8 & \texttt{test\_early\_stopping.py} -- 18 & PASS \\ \hline
+T18 & B & \texttt{DataLoader} chia mini-batch, trộn tất định theo \texttt{seed} R9 & \texttt{test\_dataloader.py} -- 10 & PASS \\ \hline
+T19 & B & \texttt{MnistDataset} đọc IDX/.gz, bắt lỗi magic/cắt cụt, tách R9 & \texttt{test\_mnist\_dataset.py} -- 12 & PASS \\ \hline
+T20 & B & \texttt{DigitPreprocessor} cắt bbox, co 20, căn tâm $(14,14)\pm 1$ theo R10 & \texttt{test\_preprocessor.py} -- 4 & PASS \\ \hline
+T21 & B & \texttt{RecognitionController} xử lý canvas trống R12 không gọi model & \texttt{test\_recognition\_\allowbreak controller.py} -- 9 & PASS \\ \hline
+T22 & B & \texttt{Predictor} đánh dấu \texttt{is\_confident=False} khi dưới ngưỡng R11 & \texttt{test\_predictor.py} -- 11 & PASS \\ \hline
+T23 & B & \texttt{ConfusionMatrix} tính accuracy, recall và bảng nhầm lẫn & \texttt{test\_metrics.py} -- 9 & PASS \\ \hline
+T24 & B & \texttt{AppConfig} nạp và xác thực 4 khối cấu hình JSON & \texttt{test\_app\_config.py} -- 34 & PASS \\ \hline
+Bổ sung & A/B & \texttt{Tensor}, \texttt{Initializer}, \texttt{OptimizerFactory}, Controller, CLI, GUI MVP, script & \texttt{test\_tensor.py} -- 5, \texttt{test\_layer\_and\_\allowbreak initializers.py} -- 4, \texttt{test\_optimizer\_factory.py} -- 4, \texttt{test\_model/train\_evaluate\_\allowbreak controllers.py} -- 7, \texttt{test\_cli.py} -- 5, \texttt{test\_recognition\_\allowbreak presenter.py} -- 6, \texttt{test\_gui\_smoke\_\allowbreak import.py} -- 5 và 7 tệp tiện ích/script -- 17 & PASS \\ \hline
+I1 & A/B & Tích hợp ngoại tuyến trên \texttt{mnist\_tiny.npz} và pipeline lõi & \texttt{int/test\_mnist\_tiny\_i1.py} -- 1, \texttt{test\_core\_pipeline.py} -- 1, \texttt{test\_dense\_sgd.py} -- 1, \texttt{test\_trainer\_mnist\_smoke.py} -- 1 & PASS \\ \hline
+I2 & A/B & Kiểm tra kiến trúc AST cấm import ngược và framework cấm & \texttt{int/test\_architecture.py} -- 2 & PASS \\ \hline
+Ext & A/B & 4 bài mở rộng: \texttt{LeakyReLU}, \texttt{Flatten}, \texttt{RMSprop}, \texttt{CsvLogger} & 4 tệp \texttt{test\_extension\_*.py}: 3+3+19+3 = 28 & PASS \\ \hline
+UML & A/B & Đồng bộ 66/66 lớp UML và kiểm chứng sơ đồ tuần tự B & \texttt{test\_uml\_sync.py} -- 2, \texttt{test\_sequence\_\allowbreak diagrams\_b.py} -- 3 & PASS \\ \hline
+\end{longtable}}
+
+Ngoài bộ kiểm thử tự động, luồng suy luận dòng lệnh UC8 hoạt động ổn định trên các mẫu ảnh vẽ tay ngoài MNIST; Listing~\ref{lst:cli-out} trích kết quả dự đoán kèm Top-3 xác suất trên hai ảnh mẫu của hai tác giả.
+
+\begin{lstlisting}[caption={Đầu ra thực tế khi chạy \texttt{python -m digitapp.cli predict} trên ảnh vẽ tay}, label={lst:cli-out}]
+$ python -m digitapp.cli predict tests/fixtures/drawn_digits/0_a_01.png
+Dự đoán: 0 (100.0%) | Top-3 xác suất: 0: 100.0%, 9: 0.0%, 7: 0.0%
+
+$ python -m digitapp.cli predict tests/fixtures/drawn_digits/7_b_01.png
+Dự đoán: 7 (99.4%) | Top-3 xác suất: 7: 99.4%, 3: 0.6%, 9: 0.0%
+\end{lstlisting}
+
+\subsection{Kết quả thực nghiệm siêu tham số MNIST E1--E5}
+Nhóm chạy loạt thực nghiệm E1--E5 bằng \texttt{scripts/run\_experiments.py} trên đủ bộ MNIST gồm 54\,000 ảnh huấn luyện, 6\,000 ảnh validation và 10\,000 ảnh kiểm tra với \texttt{seed = 42}, 15 epoch và kích thước lô 128; kết quả chi tiết nằm ở Bảng~\ref{tab:e1-e5} và các đường cong ở Hình~\ref{fig:e1}--\ref{fig:e4e5}.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{1.8pt}
+\caption{Tổng hợp kết quả thực nghiệm E1--E5 trên bộ dữ liệu MNIST}\label{tab:e1-e5}
+\begin{tabular}{|C{0.9cm}|L{3.15cm}|C{1.15cm}|C{1.15cm}|C{1.15cm}|C{1.15cm}|C{0.95cm}|C{1.05cm}|C{1.1cm}|C{0.85cm}|}
+\hline
+\textbf{Nhóm} & \textbf{Cấu hình} & \textbf{Tr.Loss} & \textbf{Va.Loss} & \textbf{Tr.Acc} & \textbf{Va.Acc} & \textbf{Test} & \textbf{Gap} & \textbf{Ep$\ge$95} & \textbf{s/ep} \\ \hline
+E1 & Baseline 784-128-64-10, Adam 1e-3, Drop 0.2 & 0,0504 & 0,0842 & 98,36\% & 97,70\% & 97,72\% & +0,66\% & 2 & 1,00 \\ \hline
+E2 & SGD lr=0.1, momentum=0.0 & 0,0915 & 0,0923 & 97,18\% & 97,42\% & 97,43\% & -0,23\% & 4 & 0,86 \\ \hline
+E2 & SGD + momentum lr=0.1, $\mu$=0.9 & 0,0750 & 0,1035 & 97,65\% & 97,33\% & 97,53\% & +0,32\% & 1 & 0,90 \\ \hline
+E2 & Adam lr=1e-3 & 0,0504 & 0,0842 & 98,36\% & 97,70\% & 97,72\% & +0,66\% & 2 & 1,00 \\ \hline
+E3 & Dropout = 0.0 & 0,0110 & 0,1108 & 99,66\% & 97,65\% & 97,86\% & +2,01\% & 2 & 1,02 \\ \hline
+E3 & Dropout = 0.2 & 0,0504 & 0,0842 & 98,36\% & 97,70\% & 97,72\% & +0,66\% & 2 & 1,00 \\ \hline
+E3 & Dropout = 0.5 & 0,1590 & 0,1102 & 95,47\% & 97,00\% & 97,16\% & -1,53\% & 4 & 1,11 \\ \hline
+E4 & 1 hidden 784-128-10 & 0,0391 & 0,0791 & 98,77\% & 97,63\% & 97,96\% & +1,14\% & 2 & 0,84 \\ \hline
+E4 & 2 hidden 784-128-64-10 & 0,0504 & 0,0842 & 98,36\% & 97,70\% & 97,72\% & +0,66\% & 2 & 1,00 \\ \hline
+E5 & Adam lr = 1e-2 & 0,1340 & 0,1649 & 96,30\% & 96,43\% & 96,84\% & -0,14\% & 2 & 0,95 \\ \hline
+E5 & Adam lr = 1e-3 & 0,0504 & 0,0842 & 98,36\% & 97,70\% & 97,72\% & +0,66\% & 2 & 1,00 \\ \hline
+E5 & Adam lr = 1e-4 & 0,1714 & 0,1395 & 94,90\% & 95,93\% & 96,33\% & -1,03\% & 11 & 1,11 \\ \hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{../figures/fig_e1_curves.png}
+  \caption{Đường cong loss và accuracy theo 15 epoch của mô hình Baseline E1 trên MNIST}\label{fig:e1}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{../figures/fig_e2_optimizers.png}
+  \caption{So sánh tốc độ hội tụ và độ chính xác giữa \texttt{SGD}, \texttt{SGD+Momentum} và \texttt{Adam} trong thực nghiệm E2}\label{fig:e2}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{../figures/fig_e3_dropout.png}
+  \caption{Tác động của \texttt{Dropout} ở các mức 0,0, 0,2 và 0,5 tới khoảng cách quá khớp Train--Val trong thực nghiệm E3}\label{fig:e3}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{../figures/fig_e4_e5_ablation.png}
+  \caption{Khảo sát độ sâu mạng ẩn ở E4 và tốc độ học của Adam ở E5}\label{fig:e4e5}
+\end{figure}
+
+Từ các biểu đồ Hình~\ref{fig:e1}--\ref{fig:e4e5}, cả hai bộ tối ưu đều vượt mục tiêu đề ra: Adam đạt 97,72\%, SGD đạt 97,43\% và mô hình đóng gói \texttt{models/mnist\_mlp} huấn luyện theo cấu hình \texttt{config/config.json} đạt \textbf{98,04\%}. Ở nhóm E3, tắt \texttt{Dropout} khiến mạng quá khớp rõ với độ chính xác tập huấn luyện 99,66\% nhưng validation chỉ 97,65\%, chênh lệch +2,01\% và validation loss lên 0,1108; mức \texttt{Dropout = 0.2} hạ validation loss xuống thấp nhất 0,0842 với khoảng cách Train--Val chỉ +0,66\%, còn \texttt{Dropout = 0.5} gây thiếu khớp. Với Adam ở nhóm E5, \texttt{lr = 1e-3} cân bằng tốt nhất giữa tốc độ hội tụ và độ ổn định, trong khi \texttt{1e-2} dao động mạnh còn \texttt{1e-4} cần tới epoch 11 mới chạm mốc 95\%.
+
+\subsection{Kết quả thực nghiệm E6 trên 100 ảnh chữ số vẽ tay}
+Thực nghiệm E6 kiểm chứng tác động của bước \textbf{dịch về tâm khối lượng theo quy tắc R10} trên 100 ảnh chữ số vẽ tay ngoài MNIST gồm 50 ảnh của tác giả \texttt{a} và 50 ảnh của tác giả \texttt{b}, đánh giá bằng mô hình \texttt{models/mnist\_mlp} với ngưỡng tin cậy 0,60 theo quy tắc R11. Hình~\ref{fig:r10-steps} minh họa 4 bước biến đổi tiền xử lý trên hai ảnh vẽ lệch thực tế.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{../figures/fig_r10_steps.png}
+  \caption{Minh họa trực quan 4 bước tiền xử lý R10 trên 2 ảnh thực tế \texttt{7\_a} và \texttt{9\_b}: căn tâm khối lượng đưa nét lệch về giữa lưới $28\times 28$}\label{fig:r10-steps}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{2.5pt}
+\caption{Kết quả tổng thể E6 và phân tách theo từng tác giả với \texttt{models/mnist\_mlp}, ngưỡng 0,60}\label{tab:e6-main}
+\begin{tabular}{|L{4.5cm}|C{1.6cm}|C{1.5cm}|C{1.75cm}|C{2.55cm}|C{2.05cm}|}
+\hline
+\textbf{Chế độ / Nhóm tác giả} & \textbf{Tổng ảnh} & \textbf{Số đúng} & \textbf{Accuracy} & \textbf{Tự tin $\ge$0,60} & \textbf{Acc khi tự tin} \\ \hline
+\textbf{Toàn bộ: có dịch tâm R10} & 100 & \textbf{87} & \textbf{87,00\%} & 94,00\% (94/100) & \textbf{90,43\%} \\ \hline
+Toàn bộ: không dịch tâm & 100 & 69 & 69,00\% & 92,00\% (92/100) & 73,91\% \\ \hline
+Tác giả \texttt{a}: có / không dịch tâm & 50 & 42 / 36 & 84,00\% / 72,00\% & \multicolumn{2}{c|}{Chênh lệch: \textbf{+12,00\%}} \\ \hline
+Tác giả \texttt{b}: có / không dịch tâm & 50 & 45 / 33 & 90,00\% / 66,00\% & \multicolumn{2}{c|}{Chênh lệch: \textbf{+24,00\%}} \\ \hline
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Recall theo từng chữ số 0--9 và các cặp nhầm lẫn phổ biến nhất ở thực nghiệm E6}\label{tab:e6-digit}
+\begin{tabular}{|C{0.7cm}|C{1.2cm}|C{1.35cm}|C{0.95cm}||L{3.1cm}|C{0.85cm}||L{3.1cm}|C{0.85cm}|}
+\hline
+\textbf{Số} & \textbf{Có CoM} & \textbf{Không CoM} & \textbf{Tăng} & \textbf{Nhầm có CoM} & \textbf{Lần} & \textbf{Nhầm không CoM} & \textbf{Lần} \\ \hline
+0 & 100\% & 100\% & 0\% & $1 \to 4$ & 3 & $7 \to 3$ & 5 \\ \hline
+1 & 60\% & 50\% & +10\% & $9 \to 8$ & 3 & $9 \to 3$ & 5 \\ \hline
+2 & 100\% & 100\% & 0\% & $1 \to 7$ & 1 & $9 \to 8$ & 4 \\ \hline
+3 & 100\% & 100\% & 0\% & $4 \to 6$ & 1 & $1 \to 4$ & 3 \\ \hline
+4 & 90\% & 90\% & 0\% & $5 \to 3$ & 1 & $7 \to 2$ & 3 \\ \hline
+5 & 90\% & 80\% & +10\% & $6 \to 5$ & 1 & $5 \to 3$ & 2 \\ \hline
+6 & 90\% & 70\% & +20\% & $7 \to 8$ & 1 & $6 \to 5$ & 2 \\ \hline
+7 & \textbf{90\%} & \textbf{0\%} & \textbf{+90\%} & $8 \to 6$ & 1 & $7 \to 8$ & 2 \\ \hline
+8 & 90\% & 90\% & 0\% & $9 \to 3$ & 1 & $1 \to 7$, $1 \to 8$ & 1 / 1 \\ \hline
+9 & \textbf{60\%} & \textbf{10\%} & \textbf{+50\%} & \multicolumn{4}{c|}{\textit{Tổng lỗi giảm từ 31/100 xuống còn 13/100, tương ứng \textbf{-58\% số lỗi}}} \\ \hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{../figures/fig_e6_comparison.png}
+  \caption{So sánh accuracy tổng thể, theo từng tác giả và recall từng chữ số có và không dịch tâm khối lượng ở E6}\label{fig:e6-cmp}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\textwidth]{../figures/fig_e6_confusion_and_prep.png}
+  \caption{Ma trận nhầm lẫn E6 khi bật R10 và minh họa so sánh ảnh tiền xử lý $28\times 28$ có/không căn tâm trên 4 chữ số vẽ tay thực tế}\label{fig:e6-cm}
+\end{figure}
+
+Số liệu ở Bảng~\ref{tab:e6-main}--\ref{tab:e6-digit} và Hình~\ref{fig:e6-cmp}--\ref{fig:e6-cm} lý giải khá rõ nguyên nhân sai lệch. Khi tắt dịch tâm khối lượng, chữ số \textbf{7} có nét ngang tập trung phía trên nên bị đẩy lệch khỏi phân bố vị trí của MNIST, kéo recall tụt xuống \textbf{0\%}; tương tự, chữ số \textbf{9} có vòng tròn tập trung ở phần trên nên recall chỉ đạt \textbf{10\%}. Bật căn tâm khối lượng đưa độ chính xác chung từ \textbf{69,00\% lên 87,00\%}, tăng \textbf{+18,00\%} và giảm 58\% số lỗi. Với các nét vẽ nghiêng hoặc hở dễ gây nhầm như \texttt{1} sang \texttt{4} hay \texttt{9} sang \texttt{8}, cơ chế lọc ngưỡng tự tin R11 nâng độ chính xác trên nhóm dự đoán ``tự tin'' lên \textbf{90,43\%}.
+
+\subsection{Đối chứng hiệu năng với PyTorch và scikit-learn}\label{sec:benchmark}
+Để kiểm tra độ tin cậy về tốc độ tính toán và độ chính xác của \texttt{nnlib} thuần NumPy so với các thư viện học máy phổ biến, nhóm tiến hành một kịch bản đo đối chứng chạy tách biệt bên ngoài mã nguồn sản phẩm. Cả ba thư viện cùng chạy trên bộ MNIST chia 54\,000 train, 6\,000 val và 10\,000 test với \texttt{seed = 42}, kiến trúc 784--128--64--10 khởi tạo He cho các tầng ẩn ReLU và Xavier cho tầng ra, kích thước lô 128 trong 15 epoch. Hai cấu hình tối ưu được giữ đồng nhất là Adam với \texttt{lr = 1e-3} và SGD với \texttt{lr = 0.1}, \texttt{momentum = 0.9} trên cùng máy CPU chạy Python 3.12.10, NumPy 2.3.5, PyTorch 2.13.0+cpu 8 luồng và scikit-learn 1.8.0. Do \texttt{sklearn.neural\_network.MLPClassifier} không hỗ trợ lớp \texttt{Dropout}, nhóm đo thêm cấu hình tắt \texttt{Dropout} bằng 0,0 và đặt hệ số phạt L2 $\alpha = 0$ để so sánh ngang hàng.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\caption{Kết quả đo tốc độ và độ chính xác giữa \texttt{nnlib}, PyTorch CPU và scikit-learn trên MNIST}\label{tab:benchmark}
+\begin{tabular}{|L{2.45cm}|C{1.05cm}|C{0.95cm}|C{1.35cm}|C{1.2cm}|C{1.25cm}|C{1.25cm}|C{1.3cm}|C{1.35cm}|C{1.45cm}|}
+\hline
+\textbf{Thư viện} & \textbf{Optim} & \textbf{Drop} & \textbf{Train (s)} & \textbf{s/epoch} & \textbf{Tr.Acc} & \textbf{Va.Acc} & \textbf{Test Acc} & \textbf{Inf 1 (ms)} & \textbf{Inf 10k (ms)} \\ \hline
+\texttt{nnlib} NumPy & Adam & 0,2 & 16,84 & 1,123 & 98,79\% & 97,53\% & \textbf{97,96\%} & 0,068 & 27,21 \\ \hline
+PyTorch 2.13 CPU & Adam & 0,2 & 12,41 & 0,827 & 99,60\% & 97,48\% & 97,74\% & 0,057 & 11,47 \\ \hline
+\texttt{nnlib} NumPy & Adam & 0,0 & \textbf{14,24} & \textbf{0,950} & 99,66\% & 97,65\% & \textbf{97,86\%} & 0,054 & 25,01 \\ \hline
+PyTorch 2.13 CPU & Adam & 0,0 & 9,70 & 0,647 & 99,65\% & 97,43\% & 97,40\% & 0,058 & 12,84 \\ \hline
+scikit-learn 1.8 & Adam & 0,0* & 15,33 & 1,022 & 99,79\% & 97,58\% & 97,71\% & 0,105 & 25,23 \\ \hline
+\texttt{nnlib} NumPy & SGD & 0,2 & 13,16 & 0,877 & 98,13\% & 97,62\% & 97,73\% & 0,061 & 21,81 \\ \hline
+PyTorch 2.13 CPU & SGD & 0,2 & 9,65 & 0,643 & 99,36\% & 97,57\% & 97,79\% & 0,041 & 8,68 \\ \hline
+scikit-learn 1.8 & SGD & 0,0* & 7,46 & 0,497 & 99,67\% & 97,77\% & 97,82\% & 0,040 & 24,58 \\ \hline
+\end{tabular}
+\end{table}
+{\footnotesize \textit{*Ghi chú: Adam dùng \texttt{lr=1e-3}; SGD dùng \texttt{lr=0.1, momentum=0.9}; \texttt{sklearn.MLPClassifier} không hỗ trợ tầng \texttt{Dropout}; suy luận 1 mẫu đo trung bình trên 500 lượt ở cột \texttt{Inf 1}, suy luận lô đo toàn bộ 10\,000 ảnh test ở cột \texttt{Inf 10k}.}}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{../figures/fig_benchmark_frameworks.png}
+  \caption{Đối chứng độ chính xác tập test, thời gian huấn luyện 15 epoch và độ trễ suy luận trên CPU giữa \texttt{nnlib}, PyTorch và scikit-learn}\label{fig:benchmark}
+\end{figure}
+
+Kết quả ở Bảng~\ref{tab:benchmark} và Hình~\ref{fig:benchmark} cho thấy \texttt{nnlib} đạt độ chính xác tập kiểm tra từ \textbf{97,73\% đến 97,96\%}, nằm cùng dải với PyTorch đạt 97,40\%--97,79\% và scikit-learn đạt 97,71\%--97,82\%. Cấu hình Adam có Dropout trong bảng đối chứng đạt 97,96\%, hơi khác Baseline E1 ở Bảng~\ref{tab:e1-e5} ở mức 97,72\% do khác biệt trong cách gán seed và đặt lớp Dropout. Cụ thể, vòng lặp dựng mạng của \texttt{scripts/run\_experiments.py} tăng \texttt{seed\_cursor} tuần tự từ 42 đến 46 qua cả 3 lớp \texttt{Dense} lẫn 2 lớp \texttt{Dropout}, trong khi kịch bản đối chứng chỉ đặt seed 42--44 cho \texttt{Dense} và seed 42 cho \texttt{Dropout}. Khi tắt \texttt{Dropout}, hai lần chạy khớp nhau đúng mức \textbf{97,86\%}, cho thấy phần cài đặt lan truyền thuận, lan truyền ngược và cập nhật tối ưu hội tụ tương đương hai thư viện chuẩn.
+
+Về thời gian chạy trên CPU, với cấu hình Adam không Dropout, \texttt{nnlib} mất \textbf{14,24 giây} cho 15 epoch, tức khoảng 0,95 giây mỗi epoch. Mức này nhanh hơn nhẹ so với scikit-learn ở mức 15,33 giây và chậm hơn PyTorch C++/MKL 8 luồng khoảng 1,36 đến 1,47 lần do chi phí tạo đối tượng \texttt{Tensor} và vòng lặp Python thuần. Ở pha suy luận trực tuyến trên GUI, độ trễ xử lý một ảnh của \texttt{nnlib} chỉ ở mức \textbf{0,054--0,068 ms}, xấp xỉ PyTorch ở mức 0,057 ms và nhanh hơn scikit-learn cấu hình Adam là 0,105 ms. Không kéo theo runtime của PyTorch hay TensorFlow cũng giúp tệp thực thi \texttt{.exe} gọn nhẹ ở mức \textbf{30,3 MB}.
+
+\subsection{Đóng gói PyInstaller và thống kê đóng góp Git}\label{sec:packaging}
+Nhóm đóng gói ứng dụng GUI bằng kịch bản \texttt{scripts/build\_exe.py} hỗ trợ hai chế độ \texttt{-{}-mode onefile} và \texttt{-{}-mode onedir}, kèm cờ \texttt{-{}-dry-run} và \texttt{-{}-console}. Nhờ tách đường dẫn qua \texttt{resource\_path()} và \texttt{writable\_path()} ở Listing~\ref{lst:paths}, tệp thực thi nhúng sẵn \texttt{config/} và \texttt{models/mnist\_mlp.\{json,npz\}} trong \texttt{sys.\_MEIPASS}, còn nhật ký vận hành \texttt{logs/gui.log} ghi ngay cạnh tệp \texttt{.exe}.
+
+Bản dựng \texttt{-{}-onefile} tạo tệp thực thi độc lập \texttt{dist/digitapp\_gui.exe} dung lượng \textbf{30,3 MB}, kèm bản dự phòng \texttt{-{}-onedir} nén thành \texttt{dist/digitapp\_release.zip} dung lượng \textbf{60,6 MB}. Tệp \texttt{.exe} đã chạy kiểm thử độc lập trên máy Windows không cài Python, nạp đúng mô hình nhúng sẵn với ngưỡng tin cậy 0,60. Hình~\ref{fig:gui-screenshot} ghi lại giao diện ứng dụng khi chạy thực tế, còn Hình~\ref{fig:git} thống kê đóng góp Git giữa hai thành viên.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.66\textwidth]{../figures/fig_gui_screenshot.png}
+  \caption{Ảnh chụp giao diện GUI Tkinter thực tế với khung vẽ $280\times 280$, ảnh chuẩn hóa $28\times 28$ căn tâm theo R10, dự đoán chữ số \texttt{3} độ tự tin \textbf{100,0\%} và 10 thanh xác suất}\label{fig:gui-screenshot}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth]{../figures/fig_git_commits.png}
+  \caption{Thống kê đóng góp Git trên nhánh \texttt{develop}: tổng 90 commit, gồm 67 commit không tính merge sau khi hợp nhất bằng \texttt{.mailmap}}\label{fig:git}
+\end{figure}

@@ -1,0 +1,110 @@
+\documentclass[tikz,border=6pt]{standalone}
+\input{uml_style}
+
+\begin{document}
+\begin{tikzpicture}[yscale=0.72]
+  % Participants (x coordinates)
+  \def\xC{0.0}
+  \def\xMC{2.1}
+  \def\xSeq{4.2}
+  \def\xDone{6.2}
+  \def\xRone{8.0}
+  \def\xDr{9.9}
+  \def\xDtwo{11.8}
+  \def\xSM{13.6}
+  \def\xCE{15.7}
+
+  \node[font=\small\sffamily\bfseries, text=hustblue!95!black] at (7.85, 2.0)
+    {Sơ đồ tuần tự (1): \texttt{forward} / \texttt{backward} qua \texttt{Sequential} (UC2 + Backprop, khớp log \texttt{DEBUG})};
+
+  % Headers
+  \node[spartB] (hC)   at (\xC,  0.5) {Caller\\/ Trainer};
+  \node[spart]  (hMC)  at (\xMC, 0.5) {Model\\Controller};
+  \node[spart]  (hSeq) at (\xSeq,0.5) {Sequential};
+  \node[spart]  (hD1)  at (\xDone, 0.5) {Dense1};
+  \node[spart]  (hR1)  at (\xRone, 0.5) {ReLU};
+  \node[spart]  (hDr)  at (\xDr,   0.5) {Dropout};
+  \node[spart]  (hD2)  at (\xDtwo, 0.5) {Dense2};
+  \node[spart]  (hSM)  at (\xSM, 0.5) {Softmax};
+  \node[spart]  (hCE)  at (\xCE, 0.5) {CrossEntropy\\Loss};
+
+  % Lifelines
+  \foreach \x in {\xC,\xMC,\xSeq,\xDone,\xRone,\xDr,\xDtwo,\xSM,\xCE} {
+    \draw[slife] (\x, -0.15) -- (\x, -21.8);
+  }
+
+  % Phase 1 band
+  \fill[blue!8, rounded corners=2pt] (-0.9, -0.5) rectangle (16.7, -1.25);
+  \node[font=\tiny\sffamily\bfseries, text=hustblue!95!black] at (7.9, -0.88)
+    {PHA 1 --- Lan truyền thuận (Forward) qua \texttt{ModelController} (UC2, tạm chuyển \texttt{eval()})};
+
+  % Activation bars Phase 1
+  \fill[pkgA, draw=pkgAbdr, thin] (\xMC-0.12,-1.6) rectangle (\xMC+0.12,-12.3);
+  \fill[pkgA, draw=pkgAbdr, thin] (\xSeq-0.12,-3.0) rectangle (\xSeq+0.12,-4.45);
+  \fill[pkgA, draw=pkgAbdr, thin] (\xSeq-0.12,-5.0) rectangle (\xSeq+0.12,-10.55);
+  \fill[pkgA, draw=pkgAbdr, thin] (\xSeq-0.12,-10.9) rectangle (\xSeq+0.12,-11.75);
+
+  \draw[scall] (\xC,-1.7) -- node[smsg,above]{1. forward(seq, x, eval\_mode=True)} (\xMC-0.12,-1.7);
+  \draw[scall] (\xMC+0.12,-2.35) -- node[smsg,above]{2. training (lưu trạng thái gốc)} (\xSeq,-2.35);
+  \draw[scall] (\xMC+0.12,-3.1) -- node[smsg,above]{3. eval()} (\xSeq-0.12,-3.1);
+  \draw[scall] (\xSeq+0.12,-3.65) -- node[smsg,above]{4. eval() lan truyền xuống 5 lớp con} (\xSM,-3.65);
+  \draw[sret] (\xSM,-4.25) -- node[smsg,below]{\tiny 5. ok} (\xSeq+0.12,-4.25);
+
+  \draw[scall] (\xMC+0.12,-5.1) -- node[smsg,above]{6. forward(x\_tensor)} (\xSeq-0.12,-5.1);
+  \draw[scall] (\xSeq+0.12,-5.7) -- node[smsg,above]{7. forward(x)} (\xDone,-5.7);
+  \draw[sret] (\xDone,-6.2) -- node[smsg,pos=0.45,above]{\tiny h1} (\xSeq+0.12,-6.2);
+  \draw[scall] (\xSeq+0.12,-6.75) -- node[smsg,above]{8. forward(h1)} (\xRone,-6.75);
+  \draw[sret] (\xRone,-7.25) -- node[smsg,pos=0.45,above]{\tiny a1} (\xSeq+0.12,-7.25);
+  \draw[scall] (\xSeq+0.12,-7.80) -- node[smsg,above]{9. forward(a1) [eval giữ nguyên]} (\xDr,-7.80);
+  \draw[sret] (\xDr,-8.30) -- node[smsg,pos=0.45,above]{\tiny d1} (\xSeq+0.12,-8.30);
+  \draw[scall] (\xSeq+0.12,-8.85) -- node[smsg,above]{10. forward(d1)} (\xDtwo,-8.85);
+  \draw[sret] (\xDtwo,-9.35) -- node[smsg,pos=0.45,above]{\tiny logits} (\xSeq+0.12,-9.35);
+  \draw[scall] (\xSeq+0.12,-9.85) -- node[smsg,above]{11. forward(logits)} (\xSM,-9.85);
+  \draw[sret] (\xSM,-10.35) -- node[smsg,pos=0.45,above]{\tiny probs} (\xSeq+0.12,-10.35);
+
+  \draw[scall] (\xMC+0.12,-10.95) -- node[smsg,above]{12. train() [khôi phục trong finally]} (\xSeq-0.12,-10.95);
+  \draw[scall] (\xSeq+0.12,-11.45) -- node[smsg,above]{13. train() lan truyền 5 lớp con} (\xSM,-11.45);
+
+  \node[snote, anchor=west] at (\xMC+0.35,-12.0)
+    {\texttt{DEBUG model\_controller: UC2 forward hoàn tất với đầu ra shape (2, 2).}};
+  \draw[sret] (\xMC-0.12,-12.25) -- node[smsg,above]{14. probs} (\xC,-12.25);
+
+  % Phase 2 band
+  \fill[orange!12, rounded corners=2pt] (-0.9, -12.35) rectangle (16.7, -13.10);
+  \node[font=\tiny\sffamily\bfseries, text=pkgBbdr] at (7.9, -12.73)
+    {PHA 2 --- Tính Loss (\texttt{CrossEntropyLoss}, R4) và Lan truyền ngược (Backward, R2)};
+
+  \fill[pkgA, draw=pkgAbdr, thin] (\xCE-0.12,-13.4) rectangle (\xCE+0.12,-15.35);
+  \fill[pkgA, draw=pkgAbdr, thin] (\xSeq-0.12,-15.8) rectangle (\xSeq+0.12,-20.5);
+
+  \draw[scall] (\xC,-13.55) -- node[smsg,above]{15. forward(probs, y) [\_validate\_inputs, clip eps]} (\xCE-0.12,-13.55);
+  \draw[sret] (\xCE-0.12,-14.15) -- node[smsg,above]{\tiny loss\_value (float)} (\xC,-14.15);
+  \draw[scall] (\xC,-14.85) -- node[smsg,above]{16. backward() [\_require\_cache, chia N]} (\xCE-0.12,-14.85);
+  \draw[sret] (\xCE-0.12,-15.35) -- node[smsg,above]{\tiny grad\_loss} (\xC,-15.35);
+
+  \draw[scall] (\xC,-15.95) -- node[smsg,above]{17. backward(grad\_loss)} (\xSeq-0.12,-15.95);
+  \draw[scall] (\xSeq+0.12,-16.5) -- node[smsg,above]{18. backward(grad\_loss)} (\xSM,-16.5);
+  \draw[sret] (\xSM,-17.0) -- node[smsg,below]{g\_logits} (\xSeq+0.12,-17.0);
+  \draw[scall] (\xSeq+0.12,-17.45) -- node[smsg,above]{19. backward(g\_logits) [cộng dồn W, b]} (\xDtwo,-17.45);
+  \draw[sret] (\xDtwo,-17.95) -- node[smsg,pos=0.45,above]{\tiny g\_d1} (\xSeq+0.12,-17.95);
+  \draw[scall] (\xSeq+0.12,-18.4) -- node[smsg,above]{20. backward(g\_d1)} (\xDr,-18.4);
+  \draw[sret] (\xDr,-18.85) -- node[smsg,pos=0.45,above]{\tiny g\_a1} (\xSeq+0.12,-18.85);
+  \draw[scall] (\xSeq+0.12,-19.25) -- node[smsg,above]{21. backward(g\_a1)} (\xRone,-19.25);
+  \draw[sret] (\xRone,-19.7) -- node[smsg,pos=0.45,above]{\tiny g\_h1} (\xSeq+0.12,-19.7);
+  \draw[scall] (\xSeq+0.12,-20.1) -- node[smsg,above]{22. backward(g\_h1) [cộng dồn W, b]} (\xDone,-20.1);
+  \draw[sret] (\xDone,-20.5) -- node[smsg,above]{\tiny grad\_x} (\xSeq+0.12,-20.5);
+  \draw[sret] (\xSeq-0.12,-21.05) -- node[smsg,above]{\tiny 23. grad\_x} (\xC,-21.05);
+
+  % Footer boxes
+  \node[spartB] at (\xC,  -22.2) {Caller};
+  \node[spart]  at (\xMC, -22.2) {ModelCtrl};
+  \node[spart]  at (\xSeq,-22.2) {Sequential};
+  \node[spart]  at (\xDone, -22.2) {Dense1};
+  \node[spart]  at (\xRone, -22.2) {ReLU};
+  \node[spart]  at (\xDr,   -22.2) {Dropout};
+  \node[spart]  at (\xDtwo, -22.2) {Dense2};
+  \node[spart]  at (\xSM, -22.2) {Softmax};
+  \node[spart]  at (\xCE, -22.2) {CrossEntropy};
+
+\end{tikzpicture}
+\end{document}

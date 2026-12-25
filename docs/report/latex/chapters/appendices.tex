@@ -1,0 +1,272 @@
+%% ============================================================================
+%% PHU LUC A, B, C, D
+%% ============================================================================
+\appendix
+\section{Cấu hình JSON, siêu dữ liệu mô hình và hướng dẫn chạy}
+
+\begin{lstlisting}[caption={Tệp cấu hình tách rời mã nguồn \texttt{config/config.json} gồm 4 khối cấu hình}, label={lst:cfg}]
+{
+  "data": { "raw_dir": "data/raw", "val_ratio": 0.1, "seed": 42 },
+  "model": {
+    "layers": [
+      { "type": "dense",   "in_features": 784, "out_features": 128, "init": "he" },
+      { "type": "relu" },
+      { "type": "dropout", "rate": 0.2 },
+      { "type": "dense",   "in_features": 128, "out_features": 64,  "init": "he" },
+      { "type": "relu" },
+      { "type": "dense",   "in_features": 64,  "out_features": 10,  "init": "xavier" },
+      { "type": "softmax" }
+    ]
+  },
+  "training": {
+    "epochs": 15, "batch_size": 128, "loss": "cross_entropy",
+    "optimizer": { "name": "adam", "lr": 0.001 },
+    "early_stopping": { "patience": 3 }
+  },
+  "app": {
+    "model_path": "models/mnist_mlp", "confidence_threshold": 0.6,
+    "canvas_size": 280, "brush_width": 20, "log_dir": "logs"
+  }
+}
+\end{lstlisting}
+
+\begin{lstlisting}[caption={Trích siêu dữ liệu thực tế trong \texttt{models/mnist\_mlp.json} dung lượng 1\,794 B đi kèm tệp \texttt{.npz} 429 KB}, label={lst:model-json}]
+{
+  "format_version": 1,
+  "architecture": {
+    "type": "sequential", "name": "Sequential", "training": false,
+    "layers": [
+      { "type": "dense", "in_features": 784, "out_features": 128, "dtype": "float32" },
+      { "type": "relu" }, { "type": "dropout", "rate": 0.2, "seed": null },
+      { "type": "dense", "in_features": 128, "out_features": 64,  "dtype": "float32" },
+      { "type": "relu" },
+      { "type": "dense", "in_features": 64,  "out_features": 10,  "dtype": "float32" },
+      { "type": "softmax", "axis": -1 }
+    ]
+  },
+  "parameters": {
+    "0.weights": { "shape": [784, 128], "dtype": "float32" }, "0.bias": { "shape": [128], "dtype": "float32" },
+    "3.weights": { "shape": [128, 64],  "dtype": "float32" }, "3.bias": { "shape": [64],  "dtype": "float32" },
+    "5.weights": { "shape": [64, 10],   "dtype": "float32" }, "5.bias": { "shape": [10],  "dtype": "float32" }
+  }
+}
+\end{lstlisting}
+
+\newpage
+\subsection{Hướng dẫn cài đặt và chạy chương trình}\label{app:quickstart}
+{\raggedright Kho mã nguồn GitHub: \url{https://github.com/tuananhtran109/mlp-from-scratch-oop}.\par}
+
+\begin{lstlisting}[language=bash, caption={Các lệnh cài đặt, kiểm thử, huấn luyện, dự đoán và đóng gói}, label={lst:quickstart}]
+# 1. Cai dat moi truong va kiem tra chat luong
+git clone https://github.com/tuananhtran109/mlp-from-scratch-oop.git
+cd mlp-from-scratch-oop
+pip install -r requirements.txt
+pip install -e .
+ruff check .
+black --check .
+python -m pytest -q                           # Ky vong: 300 passed
+
+# 2. Tai du lieu MNIST & chay ung dung CLI (UC5, UC6, UC8)
+python scripts/download_mnist.py
+python -m digitapp.cli train --config config/config.json --epochs 15 --optimizer adam
+python -m digitapp.cli evaluate --model-path models/mnist_mlp
+python -m digitapp.cli predict tests/fixtures/drawn_digits/0_a_01.png
+
+# 3. Khoi dong giao dien do hoa GUI (UC7)
+python -m digitapp.gui
+
+# 4. Chay lai cac thuc nghiem E1-E6 va dong goi file .exe
+python scripts/run_experiments.py
+python scripts/run_experiment_e6.py
+python scripts/build_exe.py --mode onefile    # Tao dist/digitapp_gui.exe
+\end{lstlisting}
+
+\subsection{Kịch bản kiểm thử chấp nhận nhanh}\label{app:demo}
+Quy trình kiểm tra thủ công 7 bước dưới đây dùng để xác minh nhanh toàn bộ luồng GUI, CLI và bộ kiểm thử sau khi đóng gói:
+\begin{enumerate}[itemsep=1pt, topsep=2pt]
+  \item Khởi động ứng dụng GUI bằng tệp \texttt{digitapp\_gui.exe} hoặc lệnh \texttt{python -m digitapp.gui}.
+  \item Nhấn \textit{Dự đoán} trên canvas trống để kiểm chứng quy tắc R12 trả về cảnh báo thân thiện mà không gọi mô hình.
+  \item Vẽ chữ số \texttt{0} và \texttt{7} rõ nét, đối chiếu ảnh chuẩn hóa $28\times 28$ theo R10 cùng kết quả và 10 thanh xác suất theo R11.
+  \item Vẽ nét mơ hồ để kiểm tra trạng thái ``Không chắc chắn'' khi xác suất cao nhất thấp hơn 0,60.
+  \item Dùng nút \textit{Mở ảnh...} để nạp và nhận diện một tệp ảnh PNG ngoài tập huấn luyện.
+  \item Chuyển sang terminal chạy hai lệnh \texttt{digitapp.cli predict} và \texttt{digitapp.cli evaluate}.
+  \item Chạy \texttt{pytest -q} xác nhận 300/300 kiểm thử đạt và đối chiếu 66/66 lớp qua \texttt{test\_uml\_sync.py}.
+\end{enumerate}
+
+\newpage
+\section{Danh mục 66 lớp mã nguồn và 47 tệp kiểm thử}\label{app:classes}
+{\renewcommand{\arraystretch}{1.04}
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Toàn bộ 66 lớp, interface và exception tồn tại trong \texttt{src/}, đồng bộ 100\% với \texttt{test\_uml\_sync.py}}\label{tab:all66}
+\begin{tabular}{|L{3.5cm}|C{0.8cm}|C{1.1cm}|L{9.2cm}|}
+\hline
+\textbf{Module / Nhóm} & \textbf{SL} & \textbf{Phân hệ} & \textbf{Danh sách đầy đủ các lớp} \\ \hline
+\texttt{nnlib.exceptions} & 5 & A & \texttt{NNError}, \texttt{ShapeMismatchError}, \texttt{InvalidConfigError}, \texttt{StateError}, \texttt{ModelFileError} \\ \hline
+\texttt{nnlib.tensor, gradcheck} & 3 & A & \texttt{Tensor}, \texttt{Parameter}, \texttt{GradientChecker} \\ \hline
+\texttt{nnlib.initializers} & 4 & A & \texttt{IInitializer}, \texttt{HeInitializer}, \texttt{XavierInitializer}, \texttt{ZerosInitializer} \\ \hline
+\texttt{nnlib.layers} & 12 & A & \texttt{Layer}, \texttt{Dense}, \texttt{Activation}, \texttt{ReLU}, \texttt{Sigmoid}, \texttt{Tanh}, \texttt{Softmax}, \texttt{LeakyReLU}*, \texttt{Dropout}, \texttt{Flatten}*, \texttt{Sequential}, \texttt{LayerFactory} \\ \hline
+\texttt{nnlib.losses} & 3 & A & \texttt{ILossFunction}, \texttt{MSELoss}, \texttt{CrossEntropyLoss} \\ \hline
+\texttt{nnlib.models, io} & 3 & A & \texttt{ModelBuilder}, \texttt{IModelRepository}, \texttt{NpzModelRepository} \\ \hline
+\texttt{nnlib.optim} & 5 & B & \texttt{IOptimizer}, \texttt{SGD}, \texttt{Adam}, \texttt{RMSprop}*, \texttt{OptimizerFactory} \\ \hline
+\texttt{nnlib.training} & 7 & B & \texttt{Trainer}, \texttt{TrainingHistory}, \texttt{ICallback}, \texttt{LoggingCallback}, \texttt{EarlyStopping}, \texttt{CheckpointCallback}, \texttt{CsvLoggerCallback}* \\ \hline
+\texttt{digitapp.exceptions} & 3 & B & \texttt{AppError}, \texttt{DataFormatError}, \texttt{EmptyCanvasError} \\ \hline
+\texttt{digitapp.data, metrics, config, predictor} & 11 & B & \texttt{IDataset}, \texttt{MnistDataset}, \texttt{ITransform}, \texttt{OneHotEncoder}, \texttt{Normalizer}, \texttt{DigitPreprocessor}, \texttt{DataLoader}, \texttt{ConfusionMatrix}, \texttt{AppConfig}, \texttt{Prediction}, \texttt{Predictor} \\ \hline
+\texttt{digitapp.controllers} & 5 & A / B & \texttt{ModelController} A; \texttt{TrainController}, \texttt{EvaluateController}, \texttt{RecognitionResult}, \texttt{RecognitionController} B \\ \hline
+\texttt{digitapp.cli, gui} & 5 & B & \texttt{CliApp}, \texttt{IRecognitionView}, \texttt{DrawingCanvasView}, \texttt{RecognitionPresenter}, \texttt{DigitRecognizerApp} \\ \hline
+\textbf{Tổng cộng} & \textbf{66} & \textbf{A:31 / B:35} & \textbf{Phủ 100\% trong Hình~\ref{fig:uml-sub1}--\ref{fig:uml-sub6} và \texttt{class\_diagrams\_subsystems.md}} \\ \hline
+\end{tabular}
+\end{table}
+{\footnotesize \textit{*Dấu sao đánh dấu 4 lớp mở rộng cài đặt độc lập theo nguyên lý Open-Closed.}}
+
+\vspace{4pt}
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Thống kê số ca kiểm thử thu thập bằng \texttt{pytest -{}-collect-only -q}: 47 tệp = 300 test}\label{tab:pytest-47}
+\begin{tabular}{|L{4.25cm}|C{0.55cm}|L{4.25cm}|C{0.55cm}|L{4.5cm}|C{0.55cm}|}
+\hline
+\textbf{Tệp kiểm thử} & \textbf{SL} & \textbf{Tệp kiểm thử} & \textbf{SL} & \textbf{Tệp kiểm thử} & \textbf{SL} \\ \hline
+\texttt{int/test\_architecture.py} & 2 & \texttt{test\_dropout.py} & 4 & \texttt{test\_optimizer\_factory.py} & 4 \\ \hline
+\texttt{int/test\_core\_pipeline.py} & 1 & \texttt{test\_early\_stopping.py} & 18 & \texttt{test\_optimizer\_sgd.py} & 15 \\ \hline
+\texttt{int/test\_dense\_sgd.py} & 1 & \texttt{test\_exceptions\_b.py} & 2 & \texttt{test\_predictor.py} & 11 \\ \hline
+\texttt{int/test\_mnist\_tiny\_i1.py} & 1 & \texttt{test\_extension\_csv\_logger.py} & 3 & \texttt{test\_preprocessor.py} & 4 \\ \hline
+\texttt{int/test\_trainer\_mnist\_\allowbreak smoke.py} & 1 & \texttt{test\_extension\_flatten.py} & 3 & \texttt{test\_recognition\_\allowbreak controller.py} & 9 \\ \hline
+\texttt{int/test\_trainer\_xor.py} & 2 & \texttt{test\_extension\_leaky\_relu.py} & 3 & \texttt{test\_recognition\_presenter.py} & 6 \\ \hline
+\texttt{test\_activations.py} & 11 & \texttt{test\_extension\_rmsprop.py} & 19 & \texttt{test\_repository.py} & 4 \\ \hline
+\texttt{test\_app\_config.py} & 34 & \texttt{test\_factory\_and\_builder.py} & 5 & \texttt{test\_run\_experiment\_e6.py} & 4 \\ \hline
+\texttt{test\_callbacks\_and\_\allowbreak history.py} & 9 & \texttt{test\_gui\_smoke\_import.py} & 5 & \texttt{test\_run\_experiments.py} & 2 \\ \hline
+\texttt{test\_cli.py} & 5 & \texttt{test\_layer\_and\_\allowbreak initializers.py} & 4 & \texttt{test\_sanity.py} & 1 \\ \hline
+\texttt{test\_collect\_drawn\_digits.py} & 2 & \texttt{test\_losses\_and\_gradcheck.py} & 6 & \texttt{test\_sequence\_diagrams\_b.py} & 3 \\ \hline
+\texttt{test\_dataloader.py} & 10 & \texttt{test\_make\_mnist\_tiny.py} & 2 & \texttt{test\_sequential.py} & 3 \\ \hline
+\texttt{test\_dense.py} & 5 & \texttt{test\_metrics.py} & 9 & \texttt{test\_tensor.py} & 5 \\ \hline
+\texttt{test\_download\_mnist.py} & 4 & \texttt{test\_mnist\_dataset.py} & 12 & \texttt{test\_train\_evaluate\_\allowbreak controllers.py} & 3 \\ \hline
+\texttt{test\_model\_controller.py} & 4 & \texttt{test\_optimizer\_adam.py} & 30 & \texttt{test\_trainer.py} & 5 \\ \hline
+\texttt{test\_uml\_sync.py} & 2 & \texttt{test\_verify\_mnist\_subset.py} & 2 & \textbf{Tổng cộng: 47 tệp} & \textbf{300} \\ \hline
+\end{tabular}
+\end{table}}
+
+\newpage
+\section{Tổng hợp minh chứng đáp ứng các yêu cầu bài tập lớn}\label{app:checklist}
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.08}
+\setlength{\LTpre}{4pt}
+\setlength{\LTpost}{6pt}
+\begin{longtable}{|C{0.6cm}|L{5.3cm}|L{6.0cm}|C{2.5cm}|}
+\caption{Đối chiếu 20 tiêu chí yêu cầu bài tập lớn với các mục và minh chứng trong báo cáo}\label{tab:checklist20}\\
+\hline
+\textbf{\#} & \textbf{Yêu cầu rút gọn} & \textbf{Minh chứng chính trong báo cáo} & \textbf{Trang} \\ \hline
+\endfirsthead
+\hline
+\textbf{\#} & \textbf{Yêu cầu rút gọn} & \textbf{Minh chứng chính trong báo cáo} & \textbf{Trang} \\ \hline
+\endhead
+1 & $\ge 8$ UC chia đều, khớp controller & Hình~\ref{fig:uml-usecase}, Bảng~\ref{tab:usecases}--\ref{tab:uc-detail-b}, A:1--4, B:5--8 & \pageref{sec:usecases}--\pageref{tab:uc-detail-b} \\ \hline
+2 & $\ge 15$ lớp thực thể, giải thích thuộc tính & 66 lớp thực tế; Bảng~\ref{tab:entities} \& \ref{tab:all66} & \pageref{sec:entities}, \pageref{app:classes} \\ \hline
+3 & $\ge 8$ quy tắc nghiệp vụ cài vào code & 12 quy tắc gắn \texttt{\# Rule R1}--\texttt{R12}, Listing~\ref{lst:rule-r1r2}--\ref{lst:rule-r11} & \pageref{sec:rules}--\pageref{lst:rule-r11} \\ \hline
+4 & Tách giao diện với nghiệp vụ & CLI/GUI chỉ gọi Controller, MVP, test AST I2 & \pageref{lst:rule-r11}--\pageref{fig:arch} \\ \hline
+5 & UML $\ge 16$ lớp đồng bộ code & Tổng thể 46 lớp, 6 phân hệ 66/66 lớp, \texttt{test\_uml\_sync} & \pageref{sec:uml}--\pageref{fig:uml-sub6} \\ \hline
+6 & Đủ 5 loại quan hệ UML xuyên A$\leftrightarrow$B & Bảng~\ref{tab:uml-rels}, Hình~\ref{fig:uml-overview} & \pageref{fig:uml-overview}, \pageref{tab:uml-rels} \\ \hline
+7 & $\ge 4$ sơ đồ tuần tự, mỗi người 2 & Hình~\ref{fig:seq1}--\ref{fig:seq4}, log DEBUG/INFO ở Listing~\ref{lst:seq-logs} & \pageref{sec:seq}--\pageref{lst:seq-logs} \\ \hline
+8 & Kiến trúc $\ge 3$ tầng khớp package & Kiến trúc 4 tầng ở Hình~\ref{fig:arch}, test AST I2 & \pageref{sec:thietke} \\ \hline
+9 & $\ge 3$ Design Pattern, mỗi người 1--2 & 4 mẫu trọng tâm: Composite, Factory, Strategy, Observer & \pageref{sec:patterns} \\ \hline
+10 & Vai trò lớp trong mẫu đối chiếu code & Bảng~\ref{tab:patterns}, Listing~\ref{lst:pat-composite}--\ref{lst:pat-strategy} & \pageref{tab:patterns}--\pageref{lst:pat-strategy} \\ \hline
+11 & Cơ chế phối hợp chạy đúng & Test T10, T11, T13--T17 & \pageref{sec:patterns}, \pageref{tab:t01-t24} \\ \hline
+12 & Đánh giá mẫu và mở rộng code & 4 commit chỉ thêm file mới ở Bảng~\ref{tab:extensions}, Listing~\ref{lst:ext-diff}--\ref{lst:git-ext} & \pageref{sec:extensions}--\pageref{lst:git-ext} \\ \hline
+13 & Đóng gói, trừu tượng, kiểm tra hợp lệ & \texttt{\_ten}, \texttt{@property}, bản sao phòng vệ ở Listing~\ref{lst:oop-encap} & \pageref{sec:oop} \\ \hline
+14 & Kế thừa, đa hình, thay thế Liskov & Cây \texttt{Layer}, test tham số hóa LSP & \pageref{sec:oop} \\ \hline
+15 & SRP, interface gọn, chung convention & Interface $\le 6$ hàm trừu tượng; \texttt{ruff} + \texttt{black} & \pageref{sec:oop}--\pageref{tab:contracts} \\ \hline
+16 & Ghép nối qua interface không lỗi nhau & Các interface \texttt{v0.1-contract} ở Bảng~\ref{tab:contracts}, \texttt{FakeLayer} & \pageref{sec:contracts} \\ \hline
+17 & Tích hợp, đóng gói 1 file exe chạy máy khác & \texttt{build\_exe.py}, \texttt{digitapp\_gui.exe} 30,3 MB, \texttt{digitapp\_release.zip} 60,6 MB, Hình~\ref{fig:gui-screenshot} & \pageref{sec:packaging} \\ \hline
+18 & Dữ liệu mẫu và $\ge 20$ test chia đều & 100 ảnh vẽ tay, \texttt{mnist\_tiny} 200 ảnh, 47 tệp / 300 test pass & \pageref{sec:testing}--\pageref{lst:cli-out}, \pageref{tab:pytest-47} \\ \hline
+19 & Ngoại lệ, tách config, Git $\ge 20$ commit & \texttt{NNError/AppError}, \texttt{config.json}, 90 commit ở Hình~\ref{fig:git} & \pageref{sec:oop-infra}, \pageref{fig:git} \\ \hline
+20 & Báo cáo, README, demo, hiểu code nhau & Báo cáo này, \texttt{README.md}, slide \& kịch bản kiểm thử nhanh & \pageref{sec:ketluan}, \pageref{app:quickstart} \\ \hline
+\end{longtable}
+}
+
+\vspace{8pt}
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Bảng mô tả chi tiết thiết kế và code}\label{tab:kn}
+\begin{tabular}{|C{0.65cm}|L{2.7cm}|L{4.45cm}|L{4.35cm}|L{2.5cm}|}
+\hline
+\textbf{STT} & \textbf{Tên thành phần / Mẫu} & \textbf{Mô tả thiết kế (Sơ đồ / Nguyên lý)} & \textbf{Cài đặt thực tế trong Code (Class / Hàm)} & \textbf{Chú giải} \\ \hline
+1 & Phân hệ / Module 1.0 & \texttt{Tensor} $\leftarrow$ \texttt{Parameter}; \texttt{Layer} ABC $\leftarrow$ \texttt{Dense}; \texttt{Dense} hợp thành \texttt{Parameter}; đóng gói \texttt{\_data}, \texttt{\_weights}, \texttt{\_bias} & \texttt{nnlib/tensor.py}, \texttt{layers/base.py}, \texttt{layers/dense.py} & Cấu trúc cơ sở (Baseline) \\ \hline
+2 & Phân hệ / Module 1.1 & \texttt{Activation} kế thừa \texttt{Layer}; \texttt{ReLU, Sigmoid, Tanh, Softmax, Dropout, Flatten, LeakyReLU} ghi đè \texttt{forward}/\texttt{backward} & \texttt{layers/activations.py}, \texttt{dropout.py}, \texttt{flatten.py}, \texttt{leaky\_relu.py} & Mở rộng kế thừa và đa hình \\ \hline
+3 & Design Pattern 1 -- Composite & \texttt{Layer} (Component), các tầng đơn (Leaf), \texttt{Sequential} (Composite) xử lý đồng nhất & \texttt{layers/sequential.py}: \texttt{forward}, \texttt{backward}, \texttt{parameters} & Phân hệ A \\ \hline
+4 & Design Pattern 2 -- Strategy & \texttt{Trainer} (Context), \texttt{IOptimizer} (\texttt{SGD, Adam, RMSprop}), \texttt{ILossFunction} hoán đổi linh hoạt lúc chạy & \texttt{nnlib/optim/*.py}, \texttt{training/trainer.py} & Phân hệ B \\ \hline
+5 & Kiến trúc đóng gói & 4 tầng: giao diện $\rightarrow$ ứng dụng $\rightarrow$ lõi $\rightarrow$ hạ tầng; tách cấu hình và kiểm thử ngoại tuyến & \texttt{digitapp/cli, gui, controllers}; \texttt{nnlib/*}; \texttt{config/config.json}; \texttt{tests/} (47 tệp / 300 test) & Phân hệ A/B \\ \hline
+6 & Bổ sung -- Factory & \texttt{LayerFactory}, \texttt{OptimizerFactory} tự đăng ký bằng decorator \texttt{@register}, dựng đối tượng từ JSON & \texttt{layers/factory.py}, \texttt{optim/factory.py} & Phân hệ A/B \\ \hline
+7 & Bổ sung -- Observer & \texttt{Trainer} (Subject), \texttt{ICallback} (\texttt{Logging, EarlyStopping, Checkpoint, CsvLogger}) theo dõi vòng đời epoch & \texttt{training/callbacks.py}, \texttt{training/csv\_logger.py} & Phân hệ B \\ \hline
+\end{tabular}
+\end{table}
+
+\newpage
+\section{Ứng dụng AI trong quá trình thực hiện}\label{app:ai}
+Trong quá trình làm bài tập lớn, nhóm dùng công cụ AI như một trợ lý hỗ trợ ở ba khâu: gợi ý phân rã đầu việc Tuần 1 từ bảng yêu cầu bài tập lớn, rà soát cấu trúc kho GitHub cùng tệp quy ước \texttt{CONTRIBUTING.md} trước khi gắn tag hợp đồng, và hỗ trợ sinh khung mã nguồn kèm các ca kiểm thử biên.
+
+Mọi đoạn mã AI sinh ra đều qua bước tự kiểm tra tình huống biên của nhóm và nhiều lần phải yêu cầu sửa lại. Chẳng hạn, nhóm từng tự thử truyền \texttt{dtype=np.int32} vào \texttt{Parameter} và \texttt{Dense}, hay cố tình nạp sai shape cho \texttt{bias} trong \texttt{load\_state\_dict} để lộ lỗi ghi đè dở dang trước khi bổ sung cơ chế nạp nguyên tử theo R6. Toàn bộ mã nguồn cuối cùng đều qua kiểm chứng trực tiếp bằng 300 ca \texttt{pytest}, sai phân hữu hạn \texttt{float64} với sai số $<10^{-5}$, thực nghiệm thật trên MNIST cùng 100 ảnh vẽ tay, chạy \texttt{ruff}/\texttt{black} và duyệt chéo Pull Request trước khi gộp vào \texttt{develop}.
+
+\subsection{Minh chứng dùng AI hỗ trợ lên kế hoạch}
+\begin{figure}[H]
+  \centering
+  \setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.5pt}
+  {\color{gray!70}\fbox{\includegraphics[width=0.78\textwidth,height=0.33\textheight,keepaspectratio]{../figures/fig_ai_01_plan.jpg}}}
+  \caption{Dùng AI phân rã yêu cầu đề tài thành lộ trình đầu việc Tuần 1}\label{fig:ai-01}
+\end{figure}
+
+\subsection{Minh chứng dùng AI kiểm tra kết quả đã thực hiện}
+\begin{figure}[H]
+  \centering
+  \setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.5pt}
+  {\color{gray!70}\fbox{\includegraphics[width=0.78\textwidth,height=0.33\textheight,keepaspectratio]{../figures/fig_ai_02_check_stage1.jpg}}}
+  \caption{Đối chiếu cấu trúc thư mục và nhánh trên kho GitHub sau khi hoàn tất giai đoạn khởi tạo}\label{fig:ai-02}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.5pt}
+  {\color{gray!70}\fbox{\includegraphics[width=0.78\textwidth,height=0.33\textheight,keepaspectratio]{../figures/fig_ai_03_check_contributing.jpg}}}
+  \caption{Rà soát tệp quy ước \texttt{CONTRIBUTING.md} và bổ sung các mục còn thiếu cho hợp đồng giao tiếp}\label{fig:ai-03}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.5pt}
+  {\color{gray!70}\fbox{\includegraphics[width=0.78\textwidth,height=0.33\textheight,keepaspectratio]{../figures/fig_ai_04_check_contract.jpg}}}
+  \caption{Kiểm tra nội dung hợp đồng \texttt{v0.1-contract} và bổ sung \texttt{set\_trainer()} cho \texttt{ICallback} trước khi gắn tag}\label{fig:ai-04}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.5pt}
+  {\color{gray!70}\fbox{\includegraphics[width=0.78\textwidth,height=0.33\textheight,keepaspectratio]{../figures/fig_ai_05_check_code.jpg}}}
+  \caption{Kiểm tra lại mã nguồn \texttt{activations.py} và \texttt{test\_activations.py} cùng kết quả \texttt{pytest}, \texttt{ruff} và \texttt{black}}\label{fig:ai-05}
+\end{figure}
+
+\subsection{Minh chứng hỗ trợ viết code và phản biện AI}
+\begin{figure}[H]
+  \centering
+  \setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.5pt}
+  {\color{gray!70}\fbox{\includegraphics[width=0.78\textwidth,height=0.33\textheight,keepaspectratio]{../figures/fig_ai_06_critique_parameter.jpg}}}
+  \caption{Phản biện sau khi tự thử \texttt{Parameter(np.ones(2), dtype=np.int32)}, yêu cầu chặn kiểu nguyên và chuẩn hóa \texttt{dtype}}\label{fig:ai-06}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.5pt}
+  {\color{gray!70}\fbox{\includegraphics[width=0.78\textwidth,height=0.33\textheight,keepaspectratio]{../figures/fig_ai_07_critique_state_dict.jpg}}}
+  \caption{Phản biện lỗi ghi dở dang trong \texttt{load\_state\_dict} khi \texttt{bias} sai shape, bổ sung cơ chế nạp nguyên tử theo R6}\label{fig:ai-07}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \setlength{\fboxsep}{1.5pt}\setlength{\fboxrule}{0.5pt}
+  {\color{gray!70}\fbox{\includegraphics[width=0.78\textwidth,height=0.33\textheight,keepaspectratio]{../figures/fig_ai_08_critique_dense.jpg}}}
+  \caption{Phản biện lớp \texttt{Dense} khi truyền \texttt{dtype=np.int32}, đề xuất chặn kiểu nguyên và ép kiểu đầu vào đồng nhất}\label{fig:ai-08}
+\end{figure}

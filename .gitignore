@@ -22,3 +22,6 @@ dist/
 # IDE
 .vscode/
 .idea/
+
+# Nhật ký chạy ứng dụng
+logs/
