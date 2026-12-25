@@ -9,7 +9,7 @@ Mạng nơ-ron đa tầng MLP là nền tảng của nhiều hệ thống học 
 Với học phần \textbf{Lập trình hướng đối tượng}, bài toán tự xây dựng thư viện mạng nơ-ron \texttt{nnlib} kèm ứng dụng nhận diện chữ số viết tay \texttt{digitapp} bằng Python 3.10+ và NumPy~\cite{ref:numpy} mang lại nhiều giá trị thực hành. Trước hết, từng khái niệm trong mạng nơ-ron như \texttt{Tensor}, \texttt{Parameter}, \texttt{Layer}, \texttt{Dense}, \texttt{Dropout}, \texttt{Sequential}, \texttt{ILossFunction}, \texttt{IOptimizer} hay \texttt{ICallback} đều ánh xạ trực tiếp sang cây kế thừa, giao diện trừu tượng và các mẫu thiết kế chuẩn~\cite{ref:gof}. Ngoài ra, do không dùng thư viện học máy ngoài, nhóm phải tự cài đặt và kiểm chứng từng công thức giải tích bằng sai phân hữu hạn trên \texttt{float64} qua \texttt{GradientChecker}. Về mặt kỹ thuật phần mềm, cấu trúc hai phân hệ tách biệt tạo cơ hội để hai thành viên làm việc theo quy trình chuẩn: chốt hợp đồng \texttt{v0.1-contract}, chạy kiểm thử tự động, đồng bộ sơ đồ UML bằng AST, chuẩn hóa mã với \texttt{ruff}/\texttt{black} và đóng gói bằng PyInstaller.
 
 \subsection{Mục tiêu}
-Nhóm đặt ra bốn mục tiêu định lượng làm chuẩn kiểm chứng cho toàn bộ đồ án:
+Nhóm đặt ra bốn mục tiêu định lượng làm chuẩn kiểm chứng cho toàn bộ bài tập lớn:
 \begin{enumerate}[itemsep=2pt]
   \item Cài đặt lõi thư viện \texttt{nnlib} thuần NumPy gồm \texttt{Tensor}, \texttt{Parameter}, tầng \texttt{Dense}, các hàm kích hoạt \texttt{ReLU}, \texttt{Sigmoid}, \texttt{Tanh}, \texttt{Softmax}, lớp \texttt{Dropout} và mạng \texttt{Sequential}. Thư viện hỗ trợ hai hàm mất mát \texttt{MSELoss}, \texttt{CrossEntropyLoss}, ba bộ khởi tạo \texttt{He}, \texttt{Xavier}, \texttt{Zeros}, hai bộ tối ưu \texttt{SGD} có momentum, \texttt{Adam} cùng bốn lớp mở rộng là \texttt{LeakyReLU}, \texttt{Flatten}, \texttt{RMSprop} và \texttt{CsvLoggerCallback}.
   \item Giữ sai số tương đối giữa đạo hàm giải tích và sai phân trung tâm trên \texttt{float64} nhỏ hơn $10^{-5}$ ở mọi tầng và hàm mất mát. Khi huấn luyện trên bộ MNIST~\cite{ref:lecun} gồm 60\,000 ảnh huấn luyện và 10\,000 ảnh kiểm tra, cấu hình dùng Adam cần đạt tối thiểu 97\% và SGD tối thiểu 95\% độ chính xác.
@@ -18,7 +18,7 @@ Nhóm đặt ra bốn mục tiêu định lượng làm chuẩn kiểm chứng c
 \end{enumerate}
 
 \subsection{Phạm vi chương trình}
-Đồ án giới hạn vào bài toán phân loại chữ số đơn từ 0 đến 9 theo chuẩn ảnh xám $28\times28$ của MNIST, chạy ngoại tuyến trên CPU bằng mạng MLP truyền thẳng cài đặt thuần Python và NumPy. Ứng dụng hỗ trợ tiền xử lý ảnh đơn nét, suy luận qua dòng lệnh CLI hoặc giao diện Tkinter và lưu trữ mô hình dưới dạng cặp tệp cục bộ \texttt{.json + .npz}. Mã nguồn thực thi của sản phẩm không phụ thuộc vào bất kỳ thư viện học máy ngoài nào như PyTorch, TensorFlow hay scikit-learn.
+Bài tập lớn giới hạn vào bài toán phân loại chữ số đơn từ 0 đến 9 theo chuẩn ảnh xám $28\times28$ của MNIST, chạy ngoại tuyến trên CPU bằng mạng MLP truyền thẳng cài đặt thuần Python và NumPy. Ứng dụng hỗ trợ tiền xử lý ảnh đơn nét, suy luận qua dòng lệnh CLI hoặc giao diện Tkinter và lưu trữ mô hình dưới dạng cặp tệp cục bộ \texttt{.json + .npz}. Mã nguồn thực thi của sản phẩm không phụ thuộc vào bất kỳ thư viện học máy ngoài nào như PyTorch, TensorFlow hay scikit-learn.
 
 \subsection{Ngôn ngữ và công nghệ sử dụng}
 Hệ thống chỉ giữ các phụ thuộc tối thiểu cho tính toán mảng, xử lý ảnh, giao diện chuẩn và kiểm thử tự động như tổng hợp ở Bảng~\ref{tab:techstack}.

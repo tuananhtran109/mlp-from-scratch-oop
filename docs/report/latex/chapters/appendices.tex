@@ -150,14 +150,14 @@ Quy trình kiểm tra thủ công 7 bước dưới đây dùng để xác minh 
 \end{table}}
 
 \newpage
-\section{Tổng hợp minh chứng đáp ứng các yêu cầu đồ án}\label{app:checklist}
+\section{Tổng hợp minh chứng đáp ứng các yêu cầu bài tập lớn}\label{app:checklist}
 {\footnotesize
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.08}
 \setlength{\LTpre}{4pt}
 \setlength{\LTpost}{6pt}
 \begin{longtable}{|C{0.6cm}|L{5.3cm}|L{6.0cm}|C{2.5cm}|}
-\caption{Đối chiếu 20 tiêu chí yêu cầu đồ án với các mục và minh chứng trong báo cáo}\label{tab:checklist20}\\
+\caption{Đối chiếu 20 tiêu chí yêu cầu bài tập lớn với các mục và minh chứng trong báo cáo}\label{tab:checklist20}\\
 \hline
 \textbf{\#} & \textbf{Yêu cầu rút gọn} & \textbf{Minh chứng chính trong báo cáo} & \textbf{Trang} \\ \hline
 \endfirsthead
@@ -187,9 +187,28 @@ Quy trình kiểm tra thủ công 7 bước dưới đây dùng để xác minh 
 \end{longtable}
 }
 
+\vspace{8pt}
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Bảng mô tả chi tiết thiết kế và code}\label{tab:kn}
+\begin{tabular}{|C{0.65cm}|L{2.7cm}|L{4.45cm}|L{4.35cm}|L{2.5cm}|}
+\hline
+\textbf{STT} & \textbf{Tên thành phần / Mẫu} & \textbf{Mô tả thiết kế (Sơ đồ / Nguyên lý)} & \textbf{Cài đặt thực tế trong Code (Class / Hàm)} & \textbf{Chú giải} \\ \hline
+1 & Phân hệ / Module 1.0 & \texttt{Tensor} $\leftarrow$ \texttt{Parameter}; \texttt{Layer} ABC $\leftarrow$ \texttt{Dense}; \texttt{Dense} hợp thành \texttt{Parameter}; đóng gói \texttt{\_data}, \texttt{\_weights}, \texttt{\_bias} & \texttt{nnlib/tensor.py}, \texttt{layers/base.py}, \texttt{layers/dense.py} & Cấu trúc cơ sở (Baseline) \\ \hline
+2 & Phân hệ / Module 1.1 & \texttt{Activation} kế thừa \texttt{Layer}; \texttt{ReLU, Sigmoid, Tanh, Softmax, Dropout, Flatten, LeakyReLU} ghi đè \texttt{forward}/\texttt{backward} & \texttt{layers/activations.py}, \texttt{dropout.py}, \texttt{flatten.py}, \texttt{leaky\_relu.py} & Mở rộng kế thừa và đa hình \\ \hline
+3 & Design Pattern 1 -- Composite & \texttt{Layer} (Component), các tầng đơn (Leaf), \texttt{Sequential} (Composite) xử lý đồng nhất & \texttt{layers/sequential.py}: \texttt{forward}, \texttt{backward}, \texttt{parameters} & Phân hệ A \\ \hline
+4 & Design Pattern 2 -- Strategy & \texttt{Trainer} (Context), \texttt{IOptimizer} (\texttt{SGD, Adam, RMSprop}), \texttt{ILossFunction} hoán đổi linh hoạt lúc chạy & \texttt{nnlib/optim/*.py}, \texttt{training/trainer.py} & Phân hệ B \\ \hline
+5 & Kiến trúc đóng gói & 4 tầng: giao diện $\rightarrow$ ứng dụng $\rightarrow$ lõi $\rightarrow$ hạ tầng; tách cấu hình và kiểm thử ngoại tuyến & \texttt{digitapp/cli, gui, controllers}; \texttt{nnlib/*}; \texttt{config/config.json}; \texttt{tests/} (47 tệp / 300 test) & Phân hệ A/B \\ \hline
+6 & Bổ sung -- Factory & \texttt{LayerFactory}, \texttt{OptimizerFactory} tự đăng ký bằng decorator \texttt{@register}, dựng đối tượng từ JSON & \texttt{layers/factory.py}, \texttt{optim/factory.py} & Phân hệ A/B \\ \hline
+7 & Bổ sung -- Observer & \texttt{Trainer} (Subject), \texttt{ICallback} (\texttt{Logging, EarlyStopping, Checkpoint, CsvLogger}) theo dõi vòng đời epoch & \texttt{training/callbacks.py}, \texttt{training/csv\_logger.py} & Phân hệ B \\ \hline
+\end{tabular}
+\end{table}
+
 \newpage
 \section{Ứng dụng AI trong quá trình thực hiện}\label{app:ai}
-Trong quá trình làm đồ án, nhóm dùng công cụ AI như một trợ lý hỗ trợ ở ba khâu: gợi ý phân rã đầu việc Tuần 1 từ bảng yêu cầu đồ án, rà soát cấu trúc kho GitHub cùng tệp quy ước \texttt{CONTRIBUTING.md} trước khi gắn tag hợp đồng, và hỗ trợ sinh khung mã nguồn kèm các ca kiểm thử biên.
+Trong quá trình làm bài tập lớn, nhóm dùng công cụ AI như một trợ lý hỗ trợ ở ba khâu: gợi ý phân rã đầu việc Tuần 1 từ bảng yêu cầu bài tập lớn, rà soát cấu trúc kho GitHub cùng tệp quy ước \texttt{CONTRIBUTING.md} trước khi gắn tag hợp đồng, và hỗ trợ sinh khung mã nguồn kèm các ca kiểm thử biên.
 
 Mọi đoạn mã AI sinh ra đều qua bước tự kiểm tra tình huống biên của nhóm và nhiều lần phải yêu cầu sửa lại. Chẳng hạn, nhóm từng tự thử truyền \texttt{dtype=np.int32} vào \texttt{Parameter} và \texttt{Dense}, hay cố tình nạp sai shape cho \texttt{bias} trong \texttt{load\_state\_dict} để lộ lỗi ghi đè dở dang trước khi bổ sung cơ chế nạp nguyên tử theo R6. Toàn bộ mã nguồn cuối cùng đều qua kiểm chứng trực tiếp bằng 300 ca \texttt{pytest}, sai phân hữu hạn \texttt{float64} với sai số $<10^{-5}$, thực nghiệm thật trên MNIST cùng 100 ảnh vẽ tay, chạy \texttt{ruff}/\texttt{black} và duyệt chéo Pull Request trước khi gộp vào \texttt{develop}.
 

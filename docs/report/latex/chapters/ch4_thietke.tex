@@ -78,7 +78,7 @@ Hình~\ref{fig:pipeline} kết nối hai giai đoạn vận hành của hệ th�
 \end{figure}
 
 \subsection{Sơ đồ lớp UML tổng thể và đồng bộ mã nguồn}\label{sec:uml}
-Nhóm mô hình hóa kiến trúc lớp theo hai mức chi tiết: sơ đồ tổng thể ở Hình~\ref{fig:uml-overview} khái quát \textbf{46 lớp và interface trọng tâm} cùng 5 loại quan hệ giữa 4 tầng, còn 6 sơ đồ phân hệ từ Hình~\ref{fig:uml-sub1} đến Hình~\ref{fig:uml-sub6} khai triển đủ \textbf{66/66 lớp} kèm thuộc tính và chữ ký phương thức. Tệp kiểm thử \texttt{tests/unit/test\_uml\_sync.py} duyệt AST toàn bộ \texttt{src/} trong mỗi lượt chạy \texttt{pytest} để đối chiếu đủ 66 lớp với đặc tả trong \texttt{docs/uml/}, ngăn sơ đồ UML bị lệch khỏi mã nguồn khi bổ sung hay đổi tên lớp.
+Nhóm mô hình hóa kiến trúc lớp~\cite{ref:mi4090} theo hai mức chi tiết: sơ đồ tổng thể ở Hình~\ref{fig:uml-overview} khái quát \textbf{46 lớp và interface trọng tâm} cùng 5 loại quan hệ giữa 4 tầng, còn 6 sơ đồ phân hệ từ Hình~\ref{fig:uml-sub1} đến Hình~\ref{fig:uml-sub6} khai triển đủ \textbf{66/66 lớp} kèm thuộc tính và chữ ký phương thức. Tệp kiểm thử \texttt{tests/unit/test\_uml\_sync.py} duyệt AST toàn bộ \texttt{src/} trong mỗi lượt chạy \texttt{pytest} để đối chiếu đủ 66 lớp với đặc tả trong \texttt{docs/uml/}, ngăn sơ đồ UML bị lệch khỏi mã nguồn khi bổ sung hay đổi tên lớp.
 
 \begin{landscape}
 \begin{figure}[p]
