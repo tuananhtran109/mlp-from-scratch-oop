@@ -6,7 +6,7 @@
 \subsection{Kết quả đạt được}
 Sau 6 tuần phát triển theo quy trình hợp đồng giao tiếp \texttt{v0.1-contract} và duyệt chéo Pull Request, nhóm đã hoàn thành trọn vẹn hai sản phẩm chính:
 \begin{enumerate}[itemsep=2pt]
-  \item \textbf{Thư viện \texttt{nnlib} thuần Python và NumPy:} hơn 42 lớp cốt lõi và mở rộng gồm \texttt{Tensor}, \texttt{Parameter}, \texttt{Dense}, 5 hàm kích hoạt kể cả \texttt{LeakyReLU}, \texttt{Dropout}, \texttt{Flatten}, \texttt{Sequential}, 3 bộ khởi tạo, 2 hàm mất mát, \texttt{GradientChecker}, \texttt{LayerFactory}, \texttt{ModelBuilder}, \texttt{NpzModelRepository}, \texttt{SGD}, \texttt{Adam}, \texttt{RMSprop}, \texttt{OptimizerFactory}, \texttt{Trainer} và 4 callback kể cả \texttt{CsvLoggerCallback}. Sai số đạo hàm số học trên \texttt{float64} đều $< 10^{-5}$.
+  \item \textbf{Thư viện \texttt{nnlib} thuần Python và NumPy:} 42 lớp cốt lõi và mở rộng gồm \texttt{Tensor}, \texttt{Parameter}, \texttt{Dense}, 5 hàm kích hoạt kể cả \texttt{LeakyReLU}, \texttt{Dropout}, \texttt{Flatten}, \texttt{Sequential}, 3 bộ khởi tạo, 2 hàm mất mát, \texttt{GradientChecker}, \texttt{LayerFactory}, \texttt{ModelBuilder}, \texttt{NpzModelRepository}, \texttt{SGD}, \texttt{Adam}, \texttt{RMSprop}, \texttt{OptimizerFactory}, \texttt{Trainer} và 4 callback kể cả \texttt{CsvLoggerCallback}. Sai số đạo hàm số học trên \texttt{float64} đều $< 10^{-5}$.
   \item \textbf{Ứng dụng \texttt{digitapp} gồm CLI và GUI Tkinter theo mẫu MVP:} đầy đủ 8 Use Case UC1--UC8, 12 quy tắc nghiệp vụ gắn nhãn \texttt{\# Rule R1--R12}; mô hình \texttt{models/mnist\_mlp} đạt \textbf{98,04\%} test accuracy trên MNIST và \textbf{87,00\%} trên bộ 100 ảnh vẽ tay hoàn toàn mới, tăng \textbf{+18,00\%} nhờ tiền xử lý căn tâm khối lượng theo R10.
   \item \textbf{Chất lượng kỹ thuật và tài liệu hóa:} 66/66 lớp đồng bộ tự động với UML qua \texttt{test\_uml\_sync.py}, 4 sơ đồ tuần tự khớp log \texttt{DEBUG}/\texttt{INFO}, 4 Design Pattern chính cùng 4 bài mở rộng với 0 dòng sửa mã cũ, \textbf{300/300 kiểm thử tự động pass}, \texttt{ruff check .} sạch và \textbf{90 commit} trên \texttt{develop}.
 \end{enumerate}
@@ -16,7 +16,6 @@ Sau 6 tuần phát triển theo quy trình hợp đồng giao tiếp \texttt{v0.
   \item Chỉ hỗ trợ mạng MLP truyền thẳng trên ảnh chữ số đơn $28\times 28$; chưa hỗ trợ phép tích chập CNN để bất biến dịch chuyển nội tại hay tách nhiều chữ số liền nhau.
   \item Tính toán chạy hoàn toàn trên CPU bằng NumPy với tốc độ khoảng 1 giây mỗi epoch trên MNIST 54\,000 mẫu, phù hợp học thuật và mô hình nhỏ nhưng không thay thế được GPU cho dữ liệu ảnh lớn.
   \item Chưa áp dụng tăng cường dữ liệu xoay nghiêng và dịch ngẫu nhiên khi huấn luyện, nên trên bộ ảnh vẽ tay tự do recall của chữ số \texttt{1} và \texttt{9} mới đạt 60\%, thường bị nhầm sang \texttt{4} và \texttt{8}.
-  % TODO_USER: Neu co ghi chu han che tu lan test may sach (vd thoi gian giai nen --onefile), bo sung tai day.
 \end{itemize}
 
 \subsection{Hướng phát triển}

@@ -276,13 +276,13 @@ scikit-learn 1.8 & SGD & 0,0* & 7,46 & 0,497 & 99,67\% & 97,77\% & 97,82\% & 0,0
 
 \textbf{Nhận xét đối chứng:}
 \begin{itemize}[itemsep=2pt]
-  \item \textbf{Về độ chính xác:} \texttt{nnlib} đạt \textbf{97,73\%--97,96\%}, hoàn toàn tương đương (thậm chí nhỉnh nhẹ ở cấu hình Adam chuẩn: \textbf{97,96\%} so với PyTorch \textbf{97,74\%} và scikit-learn \textbf{97,71\%}). Điều này xác nhận tính đúng đắn tuyệt đối của cài đặt lan truyền thuận/ngược, khởi tạo trọng số và cập nhật Adam/SGD.
+  \item \textbf{Về độ chính xác:} \texttt{nnlib} đạt \textbf{97,73\%--97,96\%}, hoàn toàn tương đương (thậm chí nhỉnh nhẹ ở cấu hình Adam chuẩn: \textbf{97,96\%} so với PyTorch \textbf{97,74\%} và scikit-learn \textbf{97,71\%}). Chênh lệch nhỏ so với Baseline E1 ở Bảng~\ref{tab:e1-e5} (97,72\%) xuất phát từ cách gán seed giữa hai script (\texttt{run\_experiments.py} tăng seed tuần tự qua cả \texttt{Dense} lẫn \texttt{Dropout}: 42--45, còn script đối chứng dùng chung seed 42 cho \texttt{Dropout} và 42--44 cho \texttt{Dense}); khi tắt \texttt{Dropout}, cả hai khớp tuyệt đối ở mức \textbf{97,86\%}. Điều này xác nhận tính đúng đắn tuyệt đối của cài đặt lan truyền thuận/ngược, khởi tạo trọng số và cập nhật Adam/SGD.
   \item \textbf{Về tốc độ huấn luyện CPU:} ở cùng cấu hình Adam không Dropout, \texttt{nnlib} đạt \textbf{14,24 giây} (\texttt{0,95 s/epoch}) --- nhanh hơn cả \texttt{scikit-learn} (\textbf{15,33 giây}) và chỉ chậm hơn PyTorch C++/MKL 8 luồng khoảng \textbf{1,36$\times$--1,47$\times$} (Adam có Dropout: 16,84 s vs 12,41 s) do chi phí tạo đối tượng \texttt{Tensor} và điều phối vòng lặp bằng Python thuần.
   \item \textbf{Về suy luận và đóng gói:} độ trễ suy luận 1 ảnh cho GUI của \texttt{nnlib} đạt \textbf{0,054--0,068 ms} (xấp xỉ PyTorch \textbf{0,057 ms}, nhanh hơn \texttt{sklearn} Adam \textbf{0,105 ms}), cho phản hồi vẽ tay tức thì. Đổi lại phạm vi tập trung vào MLP trên CPU, \texttt{nnlib} không phụ thuộc framework lớn nên gói thực thi \texttt{.exe} chỉ nặng \textbf{30,3 MB} thay vì hàng trăm MB nếu kéo theo runtime của PyTorch/TensorFlow.
 \end{itemize}
 
 \subsection{Đóng gói PyInstaller và thống kê đóng góp Git}
-Ứng dụng GUI được đóng gói bằng script tự động \texttt{scripts/build\_exe.py} hỗ trợ cả chế độ \texttt{--mode onefile} và \texttt{--mode onedir}, cùng tùy chọn \texttt{--dry-run} và \texttt{--console}. Nhờ gọi \texttt{resource\_path()} và \texttt{writable\_path()} minh họa ở Listing~\ref{lst:paths}, gói thực thi chứa sẵn \texttt{config/} và \texttt{models/mnist\_mlp.\{json,npz\}} trong \texttt{sys.\_MEIPASS}.
+Ứng dụng GUI được đóng gói bằng script tự động \texttt{scripts/build\_exe.py} hỗ trợ cả chế độ \texttt{-{}-mode onefile} và \texttt{-{}-mode onedir}, cùng tùy chọn \texttt{-{}-dry-run} và \texttt{-{}-console}. Nhờ gọi \texttt{resource\_path()} và \texttt{writable\_path()} minh họa ở Listing~\ref{lst:paths}, gói thực thi chứa sẵn \texttt{config/} và \texttt{models/mnist\_mlp.\{json,npz\}} trong \texttt{sys.\_MEIPASS}.
 
 \begin{lstlisting}[language=Python, caption={Lệnh dựng PyInstaller tự động trong \texttt{scripts/build\_exe.py}}, label={lst:build-exe}]
     cmd: list[str] = [
@@ -305,8 +305,7 @@ Nhật ký thực tế trong \texttt{logs/gui.log} xác nhận ứng dụng GUI 
 2026-12-08 19:30:09,944 [INFO] digitapp.controllers.recognition_controller:
   RecognitionController: đã nạp mô hình 'D:\OOp\Project\mlp-from-scratch-oop\models\mnist_mlp' (threshold=0.60).
 \end{lstlisting}
-Nhóm đã đóng gói thành công tệp thực thi độc lập \texttt{dist/digitapp\_gui.exe} chế độ \texttt{--onefile}, dung lượng \textbf{30,3 MB}, cùng bản dự phòng \texttt{--onedir} nén trong \texttt{dist/digitapp\_release.zip}, dung lượng \textbf{60,6 MB}, tích hợp sẵn \texttt{config/config.json} và \texttt{models/mnist\_mlp.\{json,npz\}}. Ứng dụng đã được kiểm thử chạy độc lập trên máy tính không cài Python.
-% TODO_USER: Bo sung chi tiet may sach da test (HDH, thoi gian khoi dong, ket qua kiem thu tung chuc nang) va anh chup bo sung R11/R12 neu muon.
+Nhóm đã đóng gói thành công tệp thực thi độc lập \texttt{dist/digitapp\_gui.exe} chế độ \texttt{-{}-onefile}, dung lượng \textbf{30,3 MB}, cùng bản dự phòng \texttt{-{}-onedir} nén trong \texttt{dist/digitapp\_release.zip}, dung lượng \textbf{60,6 MB}, tích hợp sẵn \texttt{config/config.json} và \texttt{models/mnist\_mlp.\{json,npz\}}. Ứng dụng đã được kiểm thử chạy độc lập trên máy tính không cài Python.
 
 \begin{figure}[H]
   \centering

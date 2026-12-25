@@ -22,6 +22,8 @@
 \usepackage{pdflscape}
 \usepackage{array, tabularx, longtable, booktabs, multirow, colortbl}
 \usepackage{enumitem}
+\usepackage{caption}
+\captionsetup[table]{position=top, skip=8pt}
 \usepackage{xcolor}
 \usepackage{listings}
 \usepackage{fancyhdr}
@@ -186,7 +188,11 @@ Trong học phần \textbf{Lập trình hướng đối tượng}, nhóm đã ti
 
 Toàn bộ thư viện mạng nơ-ron --- từ lớp bọc \texttt{Tensor}, \texttt{Parameter}, các tầng tính toán gồm \texttt{Dense}, \texttt{ReLU}, \texttt{Sigmoid}, \texttt{Tanh}, \texttt{Softmax}, \texttt{Dropout}, hai lớp mở rộng \texttt{LeakyReLU} và \texttt{Flatten}, lan truyền ngược, hàm mất mát, bộ kiểm tra đạo hàm số học, đến các thuật toán tối ưu \texttt{SGD}, \texttt{Adam}, \texttt{RMSprop} và vòng lặp huấn luyện với 4 callback --- đều được cài đặt hoàn toàn từ đầu bằng \textbf{Python 3.10+ và NumPy}, không sử dụng PyTorch, TensorFlow hay scikit-learn. Trên nền thư viện đó, nhóm xây dựng ứng dụng \texttt{digitapp} gồm giao diện dòng lệnh CLI và giao diện đồ họa Tkinter theo mẫu MVP cho phép người dùng vẽ tay và nhận diện chữ số trên tập MNIST.
 
-Bản báo cáo đầy đủ này bao gồm \textbf{sơ đồ Use Case UML}, \textbf{sơ đồ lớp tổng thể gồm 46 lớp}, \textbf{trọn bộ 6 sơ đồ lớp chi tiết theo từng phân hệ phủ đủ 66/66 lớp}, \textbf{5 khung sơ đồ tuần tự khớp log \texttt{DEBUG}/\texttt{INFO}}, đặc tả chi tiết UC1--UC8, mã nguồn thực tế các quy tắc R1--R12 và 4 Design Pattern, truy vết từng ca kiểm thử T01--T24 trên 47 tệp với 300 ca kiểm thử, cùng đầy đủ số liệu và biểu đồ thực nghiệm E1--E6 kèm ảnh vẽ tay thật và minh họa 4 bước tiền xử lý R10. Nhóm rất mong nhận được góp ý từ thầy/cô để hoàn thiện sản phẩm tốt hơn.
+Bản báo cáo đầy đủ này bao gồm \textbf{sơ đồ Use Case UML}, \textbf{sơ đồ lớp tổng thể gồm 46 lớp}, \textbf{trọn bộ 6 sơ đồ lớp chi tiết theo từng phân hệ phủ đủ 66/66 lớp}, \textbf{5 khung sơ đồ tuần tự khớp log \texttt{DEBUG}/\texttt{INFO}}, đặc tả chi tiết UC1--UC8, mã nguồn thực tế các quy tắc R1--R12 và 4 Design Pattern, truy vết từng ca kiểm thử T01--T24 trên 47 tệp với 300 ca kiểm thử, cùng đầy đủ số liệu và biểu đồ thực nghiệm E1--E6 kèm ảnh vẽ tay thật và minh họa 4 bước tiền xử lý R10.
+
+Do hạn chế về mặt thời gian và kinh nghiệm, sản phẩm khó tránh khỏi những thiếu sót nhất định. Nhóm rất mong nhận được sự góp ý quý báu từ thầy và các bạn để hoàn thiện sản phẩm tốt hơn.
+
+Cuối cùng, nhóm xin gửi lời cảm ơn chân thành và sâu sắc nhất đến \gvhd{} vì những bài giảng giá trị và hướng dẫn của thầy trong suốt quá trình môn học.
 
 \newpage
 
